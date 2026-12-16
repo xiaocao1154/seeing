@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TlaMaterialAcoustic" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/material_acoustic.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+material_id = &"concrete"
+display_name = "水泥"
+propagation_multiplier = 1.0
+edge_brightness = 0.5
+ripple_delay_scale = 1.0
+dark_visibility = 0.12
+ring_count = 2.0
+ring_width = 0.18

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TlaMaterialAcoustic" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/material_acoustic.gd" id="1_carpet"]
+
+[resource]
+script = ExtResource("1_carpet")
+material_id = &"carpet"
+display_name = "地毯"
+propagation_multiplier = 0.4
+edge_brightness = 0.28
+sonar_tint = Color(0.290196, 0.623529, 0.709804, 1)
+ripple_delay_scale = 1.8
+dark_visibility = 0.08
+ring_count = 1.0
+ring_width = 0.35

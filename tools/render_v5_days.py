@@ -1,0 +1,27 @@
+"""和游戏一样，以同一张社区图为底，只叠加当天的局部变化。"""
+import json
+from pathlib import Path
+from render_v4_neighborhood_map import DATA, ROOT, render
+
+
+def build_day(key, row, layers):
+    data = json.loads(DATA.read_text(encoding="utf-8"))
+    data.update(row, version="V5.0")
+    for name in row.get("layers", []):
+        for group, entries in layers[name].items():
+            if group != "noise":
+                data.setdefault(group, []).extend(entries)
+    if not row["works"]:
+        data["points"] = [p for p in data["points"] if p["id"] != "works_notice"]
+        data["roadworks"]["closed_path"] = []
+    if not row["guide"]:
+        data["npcs"] = [n for n in data["npcs"] if n["id"] != "courtyard_local"]
+    output = ROOT / "docs" / "maps" / (key + ".svg")
+    output.parent.mkdir(exist_ok=True)
+    output.write_text(render(data), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    config = json.loads((ROOT / "data/community_days.json").read_text(encoding="utf-8"))
+    for key, row in config["days"].items():
+        build_day(key, row, config["layers"])

@@ -1,0 +1,694 @@
+extends LifeLevel
+class_name NeighborhoodLevel
+
+const INTRO := {
+	"clinic": "要去健康中心。资料在右前方，朝它按 E。按 F 回想下一步。",
+	"shopping": "今晚和姐姐做汤。去市场照单买菜，带回家。G 换清单，右键打开。",
+	"saturday": "姐姐说她洗碗。我要买菜、办登记，再回家。右前方是资料袋，按 F 回想。",
+	"delivery": "把饭盒送到巷子另一头。老周家的架子就在东口扶栏旁。",
+}
+const Layout := preload("res://scripts/community/neighborhood_layout.gd")
+const Seat := preload("res://scripts/props/rest_seat.gd")
+const Sound := preload("res://scripts/audio/neighborhood_audio.gd")
+const Orientation := preload("res://scripts/player/reorientation.gd")
+const WALK_SIGNAL := preload("res://assets/audio/chime.wav")
+
+const BUILDING_WALL_HEIGHT := 2.9
+const WALL_THICKNESS := 0.24
+const WAIT_BEFORE_WALK := 0.75
+const WALK_WINDOW := 13.0
+
+var layout := Layout.new()
+var points: Dictionary = {}
+var _crossings: Dictionary = {}
+var _vehicles: Array[SilentVehicle] = []
+var _plan_marks: MeshInstance3D
+var _safe_position := Vector3.ZERO
+var _incident_left := 0.0
+var _took_document := false
+var _confirmed_sign := false
+var _buying := false
+var _has_groceries := false
+var _push_spent := false
+var _has_parcel := false
+var _delivered_parcel := false
+var _market_texture_shown := false
+var _checkout_item: LifeItem
+var _checklist: BrailleChecklist
+var _was_interrupted := false
+var _sound: NeighborhoodAudio
+var _orientation: Reorientation
+var _left_home := false
+var _works_seen := false
+var _time_warned := false
+var _offered_reschedule := false
+var appointment_outcome: StringName = &""
+var errand := ""
+var _wrong_goods := false
+var _warned_awning := false
+var _asked := {}
+var _directions := {}
+var _trip_meters := 0.0
+var _last_step := Vector3.ZERO
+
+func _init(id := 14) -> void:
+	level_id = id
+
+func build() -> void:
+	if not layout.load_data(level_id):
+		push_error("社区地图加载失败")
+		return
+	errand = layout.day.task
+	start_life(level_id, TlaProgress.level_title(level_id), INTRO[errand])
+	if level_id == 16:
+		_thought_note = "物业北巷施工。去健康中心登记前，先按 E 拿右前方的资料。"
+	perception.set_thought(_thought_note, true)
+	start = Layout.point(layout.data["spawn"], 0.08)
+	_last_step = start
+	if is_instance_valid(perception.player):
+		perception.player.guard_enabled = true
+	_safe_position = start
+	_build_ground()
+	for building: Dictionary in layout.data["buildings"]:
+		_build_building(building)
+	for landmark: Dictionary in layout.data["landmarks"]:
+		_build_landmark(landmark)
+	_build_roadworks()
+	for row: Dictionary in layout.data.get("upper_obstacles", []):
+		var extent: Array = row.size
+		var obstacle := _add_structure(row.label, Layout.point(row.position, row.height),
+			Vector3(extent[0], extent[1], extent[2]), &"metal")
+		obstacle.set_meta("upper_hazard", row.label)
+	for prop: Dictionary in layout.data.get("props", []):
+		_build_prop(prop)
+	for row: Dictionary in layout.data["points"]:
+		points[String(row["id"])] = row
+	_build_plan_marks()
+	_build_task()
+	_build_traffic()
+	_build_people()
+	_sound = Sound.new()
+	add_child(_sound)
+	_sound.setup(perception, layout.data["audio_zones"])
+	_orientation = Orientation.new()
+	add_child(_orientation)
+	_orientation.setup(perception, _remembered_landmark)
+	finish_geometry()
+
+func _build_ground() -> void:
+	var bounds := Layout.rectangle(layout.data["bounds"])
+	_lay_ground("社区地面", bounds, -0.03, &"concrete")
+	for road: Dictionary in layout.data["roads"]:
+		_lay_ground(String(road["id"]), Layout.rectangle(road["rect"]), 0.0, &"concrete")
+	var edges := [
+		Vector4(bounds.get_center().x, bounds.position.y, bounds.size.x, 0.35),
+		Vector4(bounds.get_center().x, bounds.end.y, bounds.size.x, 0.35),
+		Vector4(bounds.position.x, bounds.get_center().y, 0.35, bounds.size.y),
+		Vector4(bounds.end.x, bounds.get_center().y, 0.35, bounds.size.y),
+	]
+	for i in range(edges.size()):
+		var edge: Vector4 = edges[i]
+		_add_structure("社区边界 %d" % (i + 1), Vector3(edge.x, 1.4, edge.y), Vector3(edge.z, 2.8, edge.w), &"concrete")
+
+func _lay_ground(tag: String, rect: Rect2, height: float, material_id: StringName) -> StaticBody3D:
+	var center := rect.get_center()
+	var ground := _add_structure(tag, Vector3(center.x, height - 0.14, center.y),
+		Vector3(rect.size.x, 0.28, rect.size.y), material_id)
+	ground.set_meta("tactile_point_check", layout.is_tactile)
+	return ground
+
+func _build_building(row: Dictionary) -> void:
+	var name := String(row["label"])
+	var rect := Layout.rectangle(row["rect"])
+	var center := rect.get_center()
+	var material_id := StringName(row.get("material", "concrete"))
+	if not row.get("interior", false):
+		_add_structure(name, Vector3(center.x, 2.0, center.y), Vector3(rect.size.x, 4, rect.size.y), material_id)
+		return
+	_lay_ground(name + "室内地面", rect, 0.025, &"concrete")
+	for side: String in ["n", "s", "w", "e"]:
+		_wall_with_gaps(name, rect, side, row, material_id)
+	_add_structure(name + "屋顶", Vector3(center.x, BUILDING_WALL_HEIGHT + 0.14, center.y),
+		Vector3(rect.size.x, 0.28, rect.size.y), material_id)
+
+func _wall_with_gaps(tag: String, rect: Rect2, side: String, building: Dictionary, material_id: StringName) -> void:
+	var across_x := side == "n" or side == "s"
+	var edge := rect.position.y if side == "n" else rect.end.y
+	if not across_x:
+		edge = rect.position.x if side == "w" else rect.end.x
+	var start_at := rect.position.x if across_x else rect.position.y
+	var end_at := rect.end.x if across_x else rect.end.y
+	var doors: Array = building.get("doors", [])
+	if doors.is_empty() and building.has("door"):
+		doors = [building["door"]]
+	var cuts: Array[Vector2] = []
+	for opening: Dictionary in doors:
+		if opening.get("side", "") != side:
+			continue
+		var middle := float(opening["center"])
+		var half := float(opening["width"]) * 0.5
+		cuts.append(Vector2(middle - half, middle + half))
+		_wall_segment(tag + "门眉", across_x, edge, middle - half, middle + half, material_id, 2.28)
+	cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	for cut in cuts:
+		_wall_segment(tag, across_x, edge, start_at, cut.x, material_id)
+		start_at = cut.y
+	_wall_segment(tag, across_x, edge, start_at, end_at, material_id)
+
+func _wall_segment(tag: String, across_x: bool, edge: float, a: float, b: float,
+		material_id: StringName, base := 0.0) -> void:
+	if b - a < 0.05:
+		return
+	var middle := (a + b) * 0.5
+	var h := BUILDING_WALL_HEIGHT - base
+	var y := base + h * 0.5
+	var at := Vector3(middle, y, edge) if across_x else Vector3(edge, y, middle)
+	var size := Vector3(b - a, h, WALL_THICKNESS) if across_x else Vector3(WALL_THICKNESS, h, b - a)
+	_add_structure(tag, at, size, material_id)
+
+func _build_landmark(row: Dictionary) -> void:
+	var extent: Array = row["size"]
+	var size := Vector3(extent[0], extent[1], extent[2])
+	var body := _add_structure(row["label"], Layout.point(row["position"], size.y * 0.5), size,
+		StringName(row["material"]))
+	register_landmark(body, StringName(row["id"]), row["label"], _region_name(body.global_position))
+	if row.get("seat", false):
+		var seat := Seat.new()
+		add_child(seat)
+		seat.setup(self, body)
+
+func _build_roadworks() -> void:
+	var works: Dictionary = layout.data["roadworks"]
+	for edge: Array in works["channel_edges"]:
+		_build_alley_rail("窄巷边栏", edge, 0.93)
+	if not layout.day.works:
+		return
+	var barrier := _build_alley_rail("施工封栏", works["barrier_rect"], 1.25)
+	register_landmark(barrier, &"roadworks", "施工封栏", "物业北侧窄巷")
+	barrier.set_meta("orientation_subject", &"roadworks")
+	barrier.set_meta("orientation_fact", &"blocked")
+	barrier.set_meta("orientation_hint", "施工封栏")
+	barrier.set_meta("temporary_landmark", true)
+
+func _build_alley_rail(title: String, bounds: Array, height: float) -> StaticBody3D:
+	var rect := Layout.rectangle(bounds)
+	var center := rect.get_center()
+	return _add_structure(title, Vector3(center.x, height * 0.5, center.y),
+		Vector3(rect.size.x, height, rect.size.y), &"metal")
+
+func _build_prop(row: Dictionary) -> void:
+	var node: Node3D
+	var name := String(row["id"])
+	match row["kind"]:
+		"tree":
+			node = StreetProps.roadside_tree(name)
+		"bin":
+			node = PropFactory.bin(name)
+		"bike":
+			node = StreetProps.shared_bike_pile(name, 1)
+		"stall":
+			node = StreetProps.street_stall(name)
+		"fence", "barrier":
+			var long_side := 2.2 if row["kind"] == "fence" else 1.3
+			var high := 0.98 if row["kind"] == "fence" else 0.34
+			_add_structure(name, Layout.point(row["position"], high * 0.5), Vector3(long_side, high, 0.25),
+				&"metal", float(row.get("yaw", 0.0)))
+			return
+		_:
+			return
+	add_child(node)
+	node.position = Layout.point(row["position"], 0.04)
+	node.rotation_degrees.y = float(row.get("yaw", 0.0))
+
+func _build_plan_marks() -> void:
+	var lines := PackedVector3Array()
+	for path: Dictionary in layout.data["tactile_paths"]:
+		var vertices: Array = path["points"]
+		for i in range(vertices.size() - 1):
+			lines.append(Layout.point(vertices[i], 0.09))
+			lines.append(Layout.point(vertices[i + 1], 0.09))
+	_plan_marks = MeshInstance3D.new()
+	_plan_marks.name = "社区盲道辅助线"
+	EdgeMeshFactory.apply_mesh(_plan_marks, EdgeMeshFactory.segments(lines))
+	_plan_marks.material_override = EdgeMeshFactory.line_material(Color("#edebd2"))
+	_plan_marks.hide()
+	add_child(_plan_marks)
+
+func set_developer_marks(visible: bool) -> void:
+	if is_instance_valid(_plan_marks):
+		_plan_marks.visible = visible
+
+func _region_name(at: Vector3) -> String:
+	return String(layout.region_at(at).get("label", "社区"))
+
+func environment_at(at: Vector3) -> Vector2:
+	var region := layout.region_at(at)
+	return Vector2(region["noise"], region["familiarity"])
+
+func tactile_location(at: Vector3) -> Vector3:
+	return layout.tactile_point(at)
+
+func active_region() -> Dictionary:
+	if not is_instance_valid(perception.player):
+		return {}
+	return layout.region_at(perception.player.global_position)
+
+func _marker(id: String, hint: String, callback: Callable) -> void:
+	if not points.has(id):
+		return
+	var row: Dictionary = points[id]
+	sign_at(row["label"], Layout.point(row["position"], float(row.get("height", 1.22))), hint,
+		func() -> void:
+			callback.call()
+			if _directions.get("target", "") == id and not _directions.verified:
+				_directions.verified = true
+				_directions.source = row.label
+				_directions.confirmed_msec = Time.get_ticks_msec()
+				TlaEvents.tactile_feedback.emit("对上了，摸到的是%s。" % row.label))
+
+func _build_task() -> void:
+	if errand == "delivery":
+		_marker("lunch_drop", "放好老周的饭盒", _deliver_lunch)
+		_marker("works_notice", "摸读施工告示", _read_works_notice)
+		return
+	if errand != "shopping":
+		_marker("home_note", "摸住资料袋", _take_document)
+	_marker("home_threshold", "摸读楼门 / 回家" if _needs_food() else "摸读楼门出口牌", _doorstep)
+	_marker("east_landing", "摸读横道边的凸字牌", func() -> void: answer("已到北横道东侧。健康中心在沿盲道往前、再摸到的第一处宽门。"))
+	_marker("works_notice", "摸读施工告示", _read_works_notice)
+	_marker("clinic_sign", "摸读健康中心门牌", _read_center_sign)
+	if errand != "shopping":
+		_marker("clinic_desk", "交资料 / 办登记", _visit_desk)
+	_marker("alternate_goods", "摸摸干货 / 选购", _dry_goods)
+	_marker("market_sign", "摸读集市入口", _market_entrance)
+	_marker("market_west_sign", "摸读市场西侧入口牌", func() -> void: answer("市场西门。沿屋里的凸条可走到木扶栏，买菜摊在它的另一头。"))
+	_marker("market_outdoor_stall", "摸摸摊上的竹筐", func() -> void: answer("摊主：这是空筐，菜都在里面卖。要避开人群，从西门进去也能买。"))
+	_marker("market_stall", "摸商品 / 问价 / 接货", _buy_groceries)
+	_marker("market_pickup", "暂放 / 取回购物袋", _move_groceries)
+	_marker("shop_sign", "摸读沿街店牌", func() -> void: answer("便民店。去健康中心可沿东边的人行道，前面有公交站。"))
+	_marker("shop_side_sign", "摸读杂货店侧门门牌", func() -> void: answer("杂货店侧门。进门沿凸条绕过货架，就能到收银台。"))
+	if layout.day.shop == "open":
+		_marker("shop_counter", "和店员说话 / 接包裹", _collect_neighbor_parcel)
+	_marker("park_sign", "摸读公园门牌", func() -> void: answer("社区公园。步道旁边有长椅，健康中心在公园西边。"))
+	_marker("bus_sign", "摸读站牌", func() -> void: answer("社区公交站。沿这侧盲道往北，过马路可以到公园。"))
+	_marker("facility_sign", "摸读公共设施牌", func() -> void: answer("公园公共洗手间。需要坐一会儿，可以去南边步道旁的长椅。"))
+	_marker("property_sign", "摸读物业牌 / 递包裹", _drop_neighbor_parcel)
+	if points.has("rest_bench"):
+		var bench_info: Dictionary = points["rest_bench"]
+		var bench := _add_structure(bench_info["label"], Layout.point(bench_info["position"], 0.25),
+			Vector3(1.65, 0.50, 0.58), &"wood")
+		register_landmark(bench, &"park_bench", bench_info["label"], "社区公园")
+		var seat := Seat.new()
+		add_child(seat)
+		seat.setup(self, bench)
+	if is_instance_valid(perception.player):
+		_checklist = BrailleChecklist.new()
+		perception.player.add_child(_checklist)
+		perception.player.checklist = _checklist
+
+func _deliver_lunch() -> void:
+	var ending := "过阵子，等巷子修好再来。" if level_id == 18 else "下回换老周给我带他拿手的馄饨。"
+	finish_task("饭盒放好了。这趟走了约 %d 米。%s" % [roundi(_trip_meters), ending])
+
+func _needs_food() -> bool:
+	return errand in ["shopping", "saturday"]
+
+func _doorstep() -> void:
+	if not _needs_food():
+		answer("从楼门出来，沿凸条走。转角处沿直路到带按钮的缓坡。")
+	elif _wrong_goods:
+		answer("这袋是干货。拿回市场的鲜菜摊就能换。")
+	elif _checkout_item == null:
+		answer("沿门外盲道到内院，往南过街就是市场。买好菜再回这块牌子前。")
+	elif _checkout_item.place == LifeItem.Place.ON_TABLE:
+		answer("袋子还放在市场的暂放台。得回去拿。")
+	elif errand == "saturday" and appointment_outcome.is_empty():
+		answer("晚饭有着落了。还得去健康中心办登记。" if _took_document else "出门前，还得回屋拿资料袋。")
+	else:
+		_checkout_item.deliver()
+		perception.player.set_shopping_bag(false)
+		finish_task("回到家，姐姐接过了菜。她还记得我们说好的，今晚她洗碗。" if errand == "saturday"
+			else "钥匙挂回老地方。豆腐切小块，姐姐喜欢多放一点胡椒。")
+
+func _market_entrance() -> void:
+	answer("北门进来，摊边的遮棚有点低。沿凸条走，靠近横杆时可按住 B 护住上身。" if _needs_food()
+		else "菜市场。嘈杂的是主门，贴西侧也能进。")
+
+func _dry_goods() -> void:
+	if _checkout_item != null:
+		answer("摊主：你手上那袋不用换，在家做汤正合适。" if not _wrong_goods else "摊主：拿到鲜菜摊就能换。")
+		return
+	_checkout_item = LifeItem.new(&"dried", "豆干和笋干", "薄片和一把干笋。")
+	_checkout_item.take()
+	_wrong_goods = true
+	perception.player.set_shopping_bag(true)
+	answer("这是豆干和笋干。和清单对不上，鲜菜摊可以帮我换。")
+
+func _take_document() -> void:
+	if _took_document:
+		answer("资料已经装在随身袋里。")
+		return
+	_took_document = true
+	remaining = float(layout.data["appointment"]["seconds"])
+	_thought_note = "带好资料了。先找门外的凸条。登记有时间，来不及也能去前台改约。"
+	answer("资料袋就在身上。沿脚边的凸条出门；按住 X 能扫到它。")
+
+func _read_works_notice() -> void:
+	_notice_roadworks()
+	_orientation.record_interaction("施工告示说前面暂时封闭", &"roadworks", 0.95, &"blocked")
+	answer("告示：本段窄巷暂时封闭。退回入口扶栏，沿屋外凸条从另一侧绕过去。")
+
+func _notice_roadworks() -> void:
+	if _works_seen or not is_instance_valid(_orientation):
+		return
+	if _orientation.begin_detour():
+		_works_seen = true
+		answer("这里的巷子封住了。可以沿路绕，也可以按 V 理一理手边的线索。")
+
+func _read_center_sign() -> void:
+	_confirmed_sign = true
+	_orientation.record_interaction("社区健康中心门牌", &"clinic_sign")
+	if errand == "shopping" or not appointment_outcome.is_empty():
+		answer("社区健康中心。今天还要去市场，西侧入口清静些。")
+		return
+	_thought_note = "是社区健康中心。沿走廊右手边的扶栏去登记台。"
+	answer("摸到了，是社区健康中心。转进宽门，沿右手边扶栏往前。")
+
+func _visit_desk() -> void:
+	if not appointment_outcome.is_empty():
+		answer("前台：已经办好了，资料收好。")
+	elif not _took_document:
+		answer("前台：办理登记需要资料袋。回家取来后还可以改期。")
+	elif not _confirmed_sign:
+		answer("先回门口摸一摸门牌，认清下次从哪里进来。")
+	elif _offered_reschedule:
+		appointment_outcome = &"rescheduled"
+		_finish_registration("前台：改到明早了。资料收好，下次还从这个门进。")
+	elif remaining <= 0.0:
+		_offered_reschedule = true
+		_thought_note = "这次时段过了。朝登记台再按 E，就能改到明早。"
+		answer("前台：这次登记时段已经过了。我们可以改到明早，再按 E 确认。", 4.9)
+	else:
+		appointment_outcome = &"on_time"
+		_finish_registration("前台：资料收到了。下次还从这边进。")
+
+func _finish_registration(line: String) -> void:
+	_offered_reschedule = false
+	if errand == "saturday":
+		_thought_note = _food_goal()
+		answer(line + _thought_note)
+	else:
+		finish_task(line)
+
+func _food_goal() -> String:
+	if _checkout_item == null:
+		return "去市场买晚饭的菜。G 换清单，右键打开。"
+	if _checkout_item.place == LifeItem.Place.ON_TABLE:
+		return "先去市场暂放台取回袋子。"
+	if _wrong_goods:
+		return "把干货带到鲜菜摊换成清单上的食材。"
+	return "带菜回家，在楼门外摸读凸字牌。"
+
+func _buy_groceries() -> void:
+	if _checkout_item != null and _checkout_item.place == LifeItem.Place.ON_TABLE:
+		answer("袋子在市场暂放台，先拿回来。")
+	elif _has_groceries:
+		answer("买好的豆腐和叶菜还在袋里。")
+	elif _wrong_goods:
+		_checkout_item.category = &"groceries"
+		_checkout_item.identity = "豆腐和叶菜"
+		_checkout_item.texture = "袋里一个方盒，还有一捆带水的菜。"
+		_wrong_goods = false
+		_has_groceries = true
+		answer("摊主：换好了。这个方盒才是嫩豆腐，旁边是叶菜。")
+	elif not _buying:
+		_buying = true
+		answer("摊主：有豆腐和叶菜。想顺路买回家，就再按 E。")
+	else:
+		_checkout_item = LifeItem.new(&"groceries", "豆腐和叶菜", "袋里一个方盒，还有一捆带水的菜。")
+		_checkout_item.take()
+		_has_groceries = true
+		perception.player.set_shopping_bag(true)
+		answer("接过豆腐和叶菜。今晚就做汤。")
+
+func _move_groceries() -> void:
+	if _checkout_item == null:
+		answer("这里有个暂放购物袋的台面。")
+	elif _checkout_item.place == LifeItem.Place.CARRIED:
+		_checkout_item.set_down()
+		perception.player.set_shopping_bag(false)
+		answer("把买好的豆腐和叶菜放在台面上了。")
+	else:
+		_checkout_item.take()
+		perception.player.set_shopping_bag(true)
+		answer("摸到原来那个袋口，把东西拿回来了。")
+
+func _collect_neighbor_parcel() -> void:
+	if _delivered_parcel:
+		answer("店员：包裹送到了，多谢。")
+	elif _has_parcel:
+		answer("店员：物业在住宅区南边。摸到门牌再把包裹递进去。")
+	else:
+		_has_parcel = true
+		answer("店员：这是要交给物业的纸袋。若往住宅区走，能帮我顺手捎过去吗？")
+
+func _drop_neighbor_parcel() -> void:
+	if _has_parcel:
+		_has_parcel = false
+		_delivered_parcel = true
+		answer("物业签收了纸袋。你记住了门口凸板的边角。")
+	else:
+		answer("这是社区物业。健康中心在街道对面。")
+
+func _remembered_landmark() -> Dictionary:
+	return _remembered.get(_last_landmark, {})
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("recall") and is_instance_valid(_orientation) and perception.input_available():
+		var memory := _remembered_landmark()
+		if not memory.is_empty():
+			_orientation.record_recall(memory)
+		if not _directions.is_empty():
+			var age := Time.get_ticks_msec() - int(_directions.confirmed_msec)
+			if age < 45000:
+				TlaEvents.tactile_feedback.emit("已摸认：" + _directions.source if _directions.verified
+					else "听%s说过，入口还要自己摸认。" % _directions.source)
+	super._unhandled_input(event)
+
+func update_touch(player: FirstPersonPlayer) -> void:
+	var stall_label: String = points.get("market_stall", {}).get("label", "")
+	var target := _selected.get("object") as Node3D
+	var sensing := Input.is_action_pressed("trail") and target != null and target.name == stall_label
+	if sensing and not _market_texture_shown and target.global_position.distance_to(player.global_position) < 1.95:
+		TlaEvents.tactile_feedback.emit("摸到方方的包装和带水的叶脉。")
+	_market_texture_shown = sensing
+
+func information() -> String:
+	var parcel := "\n顺手的纸袋可送到住宅区物业。" if _has_parcel else ""
+	if errand == "delivery":
+		return INTRO.delivery
+	if _needs_food() and (errand == "shopping" or not appointment_outcome.is_empty()):
+		return _food_goal() + parcel
+	if errand == "saturday":
+		parcel += "\n" + (_food_goal() if not _has_groceries else "登记后带菜回家。")
+	if _offered_reschedule:
+		return "朝登记台再按 E，确认改到明早。" + parcel
+	if not _took_document:
+		return "先拿门旁台边的资料袋，朝它按 E。" + parcel
+	var timing := "\n登记还剩 %d 秒。" % ceili(remaining) if remaining > 0.0 else "\n错过了时段，仍可在前台改约。"
+	if not _confirmed_sign:
+		var directions := "沿盲道去社区健康中心，先摸读门牌。"
+		if not _left_home:
+			directions = "沿脚边的凸条出门，按住 X 可以确认。"
+		return directions + timing + parcel
+	return "沿走廊扶栏去登记台。" + timing + parcel
+
+func thought_text() -> String:
+	if is_instance_valid(_checklist) and _checklist.visible:
+		return _checklist.remembered() if not _checklist.remembered().is_empty() else "摸一摸这两行盲文。"
+	if _needs_food() and (errand == "shopping" or not appointment_outcome.is_empty()):
+		return _food_goal()
+	return super.thought_text()
+
+func _build_people() -> void:
+	for route: Dictionary in layout.data["npcs"]:
+		var role := StringName(route["role"])
+		var npc := walker_at(role, Layout.point(route["from"], 0.025), Layout.point(route["to"], 0.025),
+			float(route["speed"]), float(route["phase"]), _ask_neighbor.bind(route), String(route.get("escort_offer", "")))
+		npc.name = String(route["id"])
+		npc.set_meta("knowledge", route.get("knowledge", "附近情况"))
+		npc.endpoint_pause = 0.22 if role == &"busy" else 0.72
+		if role == &"hostile" or role == &"push":
+			npc.set_meta("managed_contact", true)
+			npc.body_entered.connect(_crowd_bump.bind(npc))
+
+func _ask_neighbor(route: Dictionary) -> void:
+	var line := String(route.dialogue)
+	if _asked.has(route.id):
+		line = String(route.get("follow_up", line))
+	_asked[route.id] = true
+	if route.has("target") and points.has(route.target):
+		if _directions.get("target", "") != route.target or not _directions.verified:
+			_directions = {"target":route.target, "source":route.label, "verified":false,
+				"confirmed_msec":Time.get_ticks_msec()}
+			_orientation.record_interaction(line, StringName(route.target), 0.54)
+		condition.confirm(0.56)
+	answer(line)
+
+func _crowd_bump(body: Node3D, npc: CrowdWalker) -> void:
+	if body != perception.player or _incident_left > 0.0 or _push_spent:
+		return
+	if perception.interrupt(npc.global_position):
+		_push_spent = true
+		_incident_left = 3.0
+		condition.surprise(0.16)
+		# 走推挤通道：直接加 velocity 会被摩擦立刻磨掉，"被撞开"就只是字幕。
+		perception.player.apply_shove((perception.player.global_position - npc.global_position).normalized() * 1.6)
+		perception.player.react_camera_impact("bump", 0.45)
+		answer("你干嘛？你眼睛瞎呀！")
+		_orientation.disorient()
+
+func _build_traffic() -> void:
+	for route: Dictionary in layout.data["vehicles"]:
+		var car := SilentVehicle.new()
+		car.name = route["id"]
+		car.setup(Layout.point(route["from"]), Layout.point(route["to"]), float(route["speed"]), &"car", float(route["phase"]))
+		car.audible = bool(route.get("audible", true))
+		car.incident_handler = _traffic_contact
+		add_child(car)
+		_vehicles.append(car)
+	for row: Dictionary in layout.data["crossings"]:
+		var id := String(row["id"])
+		var center := Layout.coord(row["center"])
+		var size := Vector2(float(row["span"]), float(row["width"]))
+		var along_x: bool = row["axis"] == "x"
+		if not along_x:
+			size = Vector2(size.y, size.x)
+		var band := Rect2(center - size * 0.5, size)
+		var nearby: Array[SilentVehicle] = []
+		for car in _vehicles:
+			if Geometry2D.segment_intersects_segment(Vector2(car.travel_from.x, car.travel_from.z),
+					Vector2(car.travel_to.x, car.travel_to.z), center - size * 0.5, center + size * 0.5) != null:
+				nearby.append(car)
+		_crossings[id] = {"area": band, "cars": nearby, "state": 0, "left": 0.0, "axis_x": along_x}
+		var direction: Vector2 = Vector2.RIGHT if along_x else Vector2.DOWN
+		var sideways := direction.orthogonal()
+		for side in [-1.0, 1.0]:
+			_build_crossing_edge(id, center, direction, sideways, float(side), float(row["span"]), float(row["width"]))
+			var outside: Vector2 = center + direction * (float(row["span"]) * 0.5 + 1.15) * float(side) + sideways * 0.82
+			var other: Vector2 = center - direction * (float(row["span"]) * 0.5 + 0.75) * float(side)
+			sign_at("过街按钮 " + id, Vector3(outside.x, 1.10, outside.y), "请求过街",
+				_request_crossing.bind(id, Vector3(other.x, 1.2, other.y)))
+
+func _build_crossing_edge(id: String, center: Vector2, direction: Vector2, sideways: Vector2,
+		side: float, span: float, width: float) -> void:
+	var edge := center + direction * side * span * 0.5
+	var walking_x := absf(direction.x) > 0.5
+	var ramp_center := edge + direction * side * 0.56
+	var size := Vector3(1.16, 0.08, width) if walking_x else Vector3(width, 0.08, 1.16)
+	var ramp := _add_structure(id + "缓坡", Vector3(ramp_center.x, -0.053, ramp_center.y), size, &"concrete")
+	ramp.set_meta("tactile_point_check", layout.is_tactile)
+	if walking_x:
+		ramp.rotation.z = -side * atan2(0.027, 1.16)
+	else:
+		ramp.rotation.x = side * atan2(0.027, 1.16)
+	for edge_side in [-1.0, 1.0]:
+		var curb_at := edge + sideways * float(edge_side) * (width * 0.5 + 1.1)
+		var curb_size := Vector3(0.26, 0.21, 1.65) if walking_x else Vector3(1.65, 0.21, 0.26)
+		_add_structure(id + "路缘", Vector3(curb_at.x, 0.078, curb_at.y), curb_size, &"concrete")
+
+func _request_crossing(id: String, target: Vector3) -> void:
+	var crossing: Dictionary = _crossings[id]
+	if int(crossing["state"]) > 0:
+		answer("现在可以过街。" if int(crossing["state"]) == 2 else "请等道路清空。")
+		return
+	crossing["state"] = 1
+	crossing["left"] = WAIT_BEFORE_WALK
+	crossing["target"] = target
+	answer("已请求过街。等对面的短提示音。")
+
+func update_life(delta: float) -> void:
+	var player := perception.player
+	_incident_left = maxf(0.0, _incident_left - delta)
+	if layout.data.is_empty():
+		return
+	var at := Vector2(player.global_position.x, player.global_position.z)
+	_tick_trip(delta, at)
+	if not layout.data.is_empty() and not layout.on_road(player.global_position) and player.is_on_floor():
+		_safe_position = player.global_position
+	_tick_crossings(delta, at)
+	if is_instance_valid(_sound):
+		_sound.update_listener(active_region(), delta)
+	if is_instance_valid(_checklist):
+		_checklist.update_memory(delta)
+		var interrupted := perception.interruption > 0.0
+		if interrupted and not _was_interrupted:
+			_checklist.distract()
+		_was_interrupted = interrupted
+
+func _tick_trip(delta: float, at: Vector2) -> void:
+	var works: Dictionary = layout.data["roadworks"]
+	if errand == "delivery":
+		var step := perception.player.global_position.distance_to(_last_step)
+		if step < 1.0:
+			_trip_meters += step
+		_last_step = perception.player.global_position
+	if layout.day.works and not _works_seen and Layout.rectangle(works["approach_rect"]).has_point(at) and _contacted_work_barrier():
+		_notice_roadworks()
+	if not _warned_awning and _needs_food() and at.distance_to(Vector2(28.7, 76.9)) < 3.8:
+		_warned_awning = true
+		answer("摊主：当心头顶横杆！按住 B 抬臂，贴盲道一侧绕就行。")
+	if not _took_document or not appointment_outcome.is_empty():
+		return
+	if not _left_home and at.x > 24.6 and at.x < 29.8 and at.y > 10.5 and at.y < 15.0:
+		_left_home = true
+		_thought_note = "过街前找缓坡旁的按钮。也可以请邻居陪走一段。"
+		answer("脚下的凸条接上了院里的路。到缓坡边，朝声音按钮按 E，再听对面的通行声。", 4.9)
+	tick_appointment(delta)
+	if not _time_warned and remaining <= float(layout.data["appointment"]["warning_seconds"]):
+		_time_warned = true
+		answer("这次登记快到点了。照自己的步子走，来不及就在前台改约。", 4.1)
+
+func _contacted_work_barrier() -> bool:
+	var player := perception.player
+	var touched := player.active_touch.contact_body
+	if is_instance_valid(touched) and touched.get_meta("orientation_subject", &"") == &"roadworks":
+		return true
+	for i in player.get_slide_collision_count():
+		var body := player.get_slide_collision(i).get_collider() as StaticBody3D
+		if is_instance_valid(body) and body.get_meta("orientation_subject", &"") == &"roadworks":
+			return true
+	return false
+
+func _tick_crossings(delta: float, at: Vector2) -> void:
+	for crossing: Dictionary in _crossings.values():
+		var state := int(crossing["state"])
+		if state == 0:
+			continue
+		crossing["left"] = float(crossing["left"]) - delta
+		var area: Rect2 = crossing["area"]
+		if state == 1:
+			var clear := true
+			for car: SilentVehicle in crossing["cars"]:
+				var p := Vector2(car.global_position.x, car.global_position.z)
+				var outside := not area.grow(2.23).has_point(p)
+				car.set_crossing_hold(outside)
+				clear = clear and outside
+			if clear and float(crossing["left"]) <= 0.0:
+				crossing["state"] = 2
+				crossing["left"] = WALK_WINDOW
+				cue(crossing["target"], WALK_SIGNAL, -11.0)
+				answer("通行提示：可以过街。到了对面的路缘，继续找盲道。")
+		elif float(crossing["left"]) <= 0.0 and not area.has_point(at):
+			crossing["state"] = 0
+			for car: SilentVehicle in crossing["cars"]:
+				car.set_crossing_hold(false)
+
+func _traffic_contact(body: Node3D) -> void:
+	if not body is FirstPersonPlayer or _incident_left > 0.0 or completed:
+		return
+	_incident_left = 3.0
+	condition.surprise(0.22)
+	body.set_deferred("global_position", _safe_position)
+	body.set_deferred("velocity", Vector3.ZERO)
+	answer("你退回最近的人行道。资料还在。可以等提示音，或者换一个路口。")

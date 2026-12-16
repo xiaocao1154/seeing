@@ -1,0 +1,136 @@
+extends CanvasLayer
+class_name BrailleChecklist
+
+const MEMORY_HOLD := 100.0
+const DISTRACTION_TIME := 4.0
+const PANEL_SIZE := Vector2(224, 127)
+const START_X := 37.0
+const CELL_STEP := 34.0
+const FIRST_ROW_Y := 39.0
+const ROW_STEP := 48.0
+
+# 按 GF 0019—2018 第 3、5～7、9～10 章校对。「豆腐」dòu fu，「叶菜」yècài。
+# https://www.moe.gov.cn/jyb_sjzl/ziliao/A19/201807/W020180725666187054299.pdf
+const ROWS := [
+	[[1, 4, 5], [1, 2, 3, 5, 6], [1, 2, 4], [1, 3, 6]],
+	[[1, 5], [2, 3], [1, 4], [2, 4, 6], [2, 3]],
+]
+
+var _memory_left := [0.0, 0.0]
+var _read_cells := [0, 0]
+var _distracted_left := 0.0
+var _finger := Vector2.ZERO
+var _mouse_reading := false
+var _touch_index := -1
+var _card: Control
+
+func _ready() -> void:
+	layer = 8
+	_card = Control.new()
+	add_child(_card)
+	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_card.offset_left = -PANEL_SIZE.x * 0.5
+	_card.offset_right = PANEL_SIZE.x * 0.5
+	_card.offset_top = -PANEL_SIZE.y - 112.0
+	_card.offset_bottom = -112.0
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.draw.connect(_draw_card)
+	var hint := Label.new()
+	hint.text = "左键按住滑过两行     右键收起"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.add_theme_font_override("font", TlaFont.cjk())
+	hint.add_theme_font_size_override("font_size", 16)
+	_card.add_child(hint)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hint.offset_top = 10.0
+	hint.offset_bottom = 36.0
+	hide()
+
+func toggle_card() -> void:
+	if visible:
+		close_card()
+		return
+	_finger = Vector2(START_X - 17.0, FIRST_ROW_Y)
+	_read_cells.fill(0)
+	_card.queue_redraw()
+	show()
+
+func close_card() -> void:
+	_mouse_reading = false
+	_touch_index = -1
+	hide()
+
+func handle_read_input(event: InputEvent) -> void:
+	if event.is_action("checklist_read"):
+		_mouse_reading = event.is_pressed()
+	elif event is InputEventMouseMotion:
+		if _mouse_reading and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			_move_finger(_finger + event.relative)
+	elif event is InputEventScreenTouch:
+		if event.pressed and _touch_index < 0 and _card.get_global_rect().has_point(event.position):
+			_touch_index = event.index
+			_finger = event.position - _card.global_position
+			_move_finger(_finger)
+		elif not event.pressed and event.index == _touch_index:
+			_touch_index = -1
+	elif event is InputEventScreenDrag and event.index == _touch_index:
+		_move_finger(event.position - _card.global_position)
+
+func update_memory(delta: float) -> void:
+	for i in range(_memory_left.size()):
+		_memory_left[i] = maxf(0.0, _memory_left[i] - delta)
+	_distracted_left = maxf(0.0, _distracted_left - delta)
+
+func distract() -> void:
+	if _memory_left[0] > 0.0 or _memory_left[1] > 0.0:
+		_distracted_left = DISTRACTION_TIME
+
+func remembered() -> String:
+	if _distracted_left > 0.0:
+		return "刚才一乱，清单有点记不清了。"
+	if _memory_left[0] > 0.0 and _memory_left[1] > 0.0:
+		return "清单：豆腐和一份叶菜。"
+	if _memory_left[0] > 0.0:
+		return "清单：豆腐。另一行还没想起来。"
+	if _memory_left[1] > 0.0:
+		return "清单：一份叶菜。另一行还没想起来。"
+	return ""
+
+func _move_finger(target: Vector2) -> void:
+	target = target.clamp(Vector2.ZERO, PANEL_SIZE)
+	var samples := maxi(1, ceili(_finger.distance_to(target) / 4.0))
+	for step in range(1, samples + 1):
+		_read_contact(_finger.lerp(target, float(step) / samples))
+	_finger = target
+	_card.queue_redraw()
+
+func _read_contact(at: Vector2) -> void:
+	for row in range(ROWS.size()):
+		var next: int = _read_cells[row]
+		if next == ROWS[row].size():
+			continue
+		var center := Vector2(START_X + CELL_STEP * next, FIRST_ROW_Y + ROW_STEP * row)
+		if absf(at.x - center.x) > 11.0 or absf(at.y - center.y) > 11.0:
+			continue
+		_read_cells[row] += 1
+		if next == 0:
+			TlaEvents.touch_read_started.emit()
+		if _read_cells[row] == ROWS[row].size():
+			_memory_left[row] = MEMORY_HOLD
+			_distracted_left = 0.0
+
+func _draw_card() -> void:
+	var face := Rect2(Vector2.ZERO, _card.size)
+	_card.draw_rect(face, Color("#202020"))
+	_card.draw_rect(face, Color("#666666"), false, 1.0)
+	for row in range(ROWS.size()):
+		for cell in range(ROWS[row].size()):
+			var ink := Color("#dadada") if cell < _read_cells[row] else Color("#898989")
+			for value in ROWS[row][cell]:
+				var dot := int(value) - 1
+				var right := dot >= 3
+				var y := float(posmod(dot, 3) - 1) * 7.0
+				var center := Vector2(START_X + CELL_STEP * cell, FIRST_ROW_Y + ROW_STEP * row)
+				_card.draw_circle(center + Vector2(4.0 if right else -4.0, y), 2.45, ink)
+	_card.draw_arc(_finger, 11.0, 0.0, TAU, 24, Color("#e8e8e8"), 1.0, true)

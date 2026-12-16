@@ -1,0 +1,234 @@
+{
+  "_comment": [
+    "THE BLIND 系统文字库 v2 | 2026-12-04 重写，取代 THE LAST AXIOM 的 36 条实验设施文本。",
+    "规则：① 无 SYSTEM: 前缀，无全大写命令腔（英文大写只作为等宽读数感）；② 每条只写一次接触——手摸到的、杖敲到的、耳朵听到的；③ 不解释、不评价、不鼓励。",
+    "字段：id = 全局唯一蛇形标识；text = 显示文本；display_duration_ms = 显示时长；priority = info/success/warning/critical（HUD 只读，不参与逻辑）。",
+    "分组对应三幕：common 出门前 / ch1_echo 第一幕楼内 / ch2_street 第二幕街面 / ch3_transit 站台与找门 / ch4_arrival 抵达与返程。"
+  ],
+  "common": [
+    {
+      "id": "common_cane_in_hand",
+      "text": "杖在手里。",
+      "display_duration_ms": 2200,
+      "priority": "success"
+    },
+    {
+      "id": "common_goal_today",
+      "text": "十点。社区卫生服务中心。",
+      "display_duration_ms": 3000,
+      "priority": "info"
+    },
+    {
+      "id": "common_door_closes",
+      "text": "门在身后关上。",
+      "display_duration_ms": 2400,
+      "priority": "info"
+    },
+    {
+      "id": "common_no_echo",
+      "text": "前面没有回声。",
+      "display_duration_ms": 2800,
+      "priority": "warning"
+    },
+    {
+      "id": "common_wait",
+      "text": "等一会儿。听清楚再走。",
+      "display_duration_ms": 3000,
+      "priority": "info"
+    }
+  ],
+  "ch1_echo": [
+    {
+      "id": "ch1_first_tap",
+      "text": "杖头敲下去。回来了。",
+      "display_duration_ms": 2200,
+      "priority": "success"
+    },
+    {
+      "id": "ch1_metal_far",
+      "text": "金属。传得远。",
+      "display_duration_ms": 2400,
+      "priority": "info"
+    },
+    {
+      "id": "ch1_wood_near",
+      "text": "木头。近。",
+      "display_duration_ms": 2400,
+      "priority": "info"
+    },
+    {
+      "id": "ch1_carpet_dead",
+      "text": "地毯。声音出不去。",
+      "display_duration_ms": 2400,
+      "priority": "info"
+    },
+    {
+      "id": "ch1_foam_eaten",
+      "text": "这一块把声音吃掉了。",
+      "display_duration_ms": 3000,
+      "priority": "warning"
+    },
+    {
+      "id": "ch1_heavy_slow",
+      "text": "重敲。脚下两米听不清。",
+      "display_duration_ms": 3000,
+      "priority": "warning"
+    },
+    {
+      "id": "ch1_door_open",
+      "text": "门开了。",
+      "display_duration_ms": 2600,
+      "priority": "success"
+    },
+    {
+      "id": "ch1_pipe_through",
+      "text": "管子通了。那头有东西。",
+      "display_duration_ms": 3200,
+      "priority": "success"
+    },
+    {
+      "id": "ch1_sequence_broken",
+      "text": "不对。重来。",
+      "display_duration_ms": 2600,
+      "priority": "warning"
+    }
+  ],
+  "ch2_street": [
+    {
+      "id": "ch2_tactile_underfoot",
+      "text": "脚底下的砖变了。凸点是横的。",
+      "display_duration_ms": 3000,
+      "priority": "success"
+    },
+    {
+      "id": "ch2_path_blocked",
+      "text": "盲道到这儿断了。",
+      "display_duration_ms": 2800,
+      "priority": "warning"
+    },
+    {
+      "id": "ch2_no_engine",
+      "text": "没有发动机的声音。",
+      "display_duration_ms": 2800,
+      "priority": "warning"
+    },
+    {
+      "id": "ch2_crossing_gap",
+      "text": "这一波过去了。走。",
+      "display_duration_ms": 2600,
+      "priority": "warning"
+    },
+    {
+      "id": "ch2_glass_empty",
+      "text": "玻璃。敲它什么都没有。",
+      "display_duration_ms": 3000,
+      "priority": "warning"
+    },
+    {
+      "id": "ch2_handle_found",
+      "text": "门把手。在这儿。",
+      "display_duration_ms": 2600,
+      "priority": "success"
+    },
+    {
+      "id": "ch2_crowd_push",
+      "text": "有人撞了你一下。",
+      "display_duration_ms": 2400,
+      "priority": "info"
+    },
+    {
+      "id": "ch2_wait_owner",
+      "text": "车是别人的。得等。",
+      "display_duration_ms": 3000,
+      "priority": "info"
+    }
+  ],
+  "ch3_transit": [
+    {
+      "id": "ch3_yellow_line",
+      "text": "黄线只是一道漆。",
+      "display_duration_ms": 3000,
+      "priority": "warning"
+    },
+    {
+      "id": "ch3_plate_hint",
+      "text": "这块牌子有凸字。",
+      "display_duration_ms": 2600,
+      "priority": "info"
+    },
+    {
+      "id": "ch3_reading",
+      "text": "手在字上走。",
+      "display_duration_ms": 2400,
+      "priority": "info"
+    },
+    {
+      "id": "ch3_plate_read",
+      "text": "读完了。",
+      "display_duration_ms": 2200,
+      "priority": "success"
+    },
+    {
+      "id": "ch3_wrong_door",
+      "text": "走错了。退回来。",
+      "display_duration_ms": 2600,
+      "priority": "warning"
+    },
+    {
+      "id": "ch3_platform_edge",
+      "text": "再往前两步就是轨道。",
+      "display_duration_ms": 3200,
+      "priority": "warning"
+    }
+  ],
+  "ch4_arrival": [
+    {
+      "id": "ch4_doorplate_found",
+      "text": "社区卫生服务中心。就是这块。",
+      "display_duration_ms": 3400,
+      "priority": "success"
+    },
+    {
+      "id": "ch4_counter_bell",
+      "text": "柜台上有铃。",
+      "display_duration_ms": 2600,
+      "priority": "info"
+    },
+    {
+      "id": "ch4_form_signed",
+      "text": "签好了。",
+      "display_duration_ms": 2400,
+      "priority": "success"
+    },
+    {
+      "id": "ch4_waiting_room",
+      "text": "等叫号。",
+      "display_duration_ms": 2400,
+      "priority": "info"
+    },
+    {
+      "id": "ch4_finished",
+      "text": "办完了。",
+      "display_duration_ms": 2600,
+      "priority": "success"
+    },
+    {
+      "id": "ch4_third_step",
+      "text": "第 3 级台阶是松的。",
+      "display_duration_ms": 2800,
+      "priority": "info"
+    },
+    {
+      "id": "ch4_way_back",
+      "text": "回去的路，你认得。",
+      "display_duration_ms": 3200,
+      "priority": "success"
+    },
+    {
+      "id": "ch4_two_short",
+      "text": "楼上敲了两下。你敲回去一下长的。",
+      "display_duration_ms": 4000,
+      "priority": "success"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+; THE LAST AXIOM — 第一阶段视觉样板（新项目，与旧水墨工程完全隔离）
+; Godot 4.3 / GDScript / gl_compatibility
+
+config_version=5
+
+[application]
+
+config/name="THE LAST AXIOM - Phase 1"
+config/version="5.0-preview.1"
+run/main_scene="res://scenes/main_menu.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+; 3 = 全屏（边框全屏，不抢占视频模式）。展台必须全屏，窗口模式在展场会露出桌面。
+; 运行中按 F11 可切回窗口，方便调试。
+window/size/mode=3
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.011765, 0.015686, 0.019608, 1)
+
+[autoload]
+
+TlaInput="*res://scripts/autoload/input_setup.gd"
+TlaConfig="*res://scripts/autoload/tla_config.gd"
+TlaEvents="*res://scripts/autoload/tla_events.gd"
+TlaProgress="*res://scripts/autoload/tla_progress.gd"
+TlaInjury="*res://scripts/autoload/tla_injury.gd"
+TlaNotes="*res://scripts/autoload/tla_notes.gd"
+TlaDeveloper="*res://scripts/autoload/tla_developer.gd"
+
+[tla]
+
+developer_mode/available=false
+developer_mode/click_interval_seconds=1.0

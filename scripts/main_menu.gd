@@ -1,0 +1,358 @@
+extends Control
+
+const DESIGN_SIZE := Vector2(1280, 720)
+const INK := Color("#111111")
+const WHITE := Color("#f0eeea")
+const SOFT := Color("#c5c2bc")
+const MUTED := Color("#8e8c88")
+var _stage: Control
+var _home: Control
+var _page: Control
+var _page_title: Label
+var _page_body: VBoxContainer
+var _page_scroll: ScrollContainer
+var _back: Button
+var _fade: ColorRect
+var _buttons: Array[Button] = []
+var _chapter_buttons: Array[Button] = []
+var _return_focus: Control
+var _audio: MenuAudio
+var _starting := false
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var bg := ColorRect.new()
+	bg.color = Color("#070707")
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	_stage = Control.new()
+	_stage.size = DESIGN_SIZE
+	add_child(_stage)
+	var art := BlindMenuArt.new()
+	art.size = DESIGN_SIZE
+	_stage.add_child(art)
+	_build_home()
+	_build_page()
+	_fade = ColorRect.new()
+	_fade.color = Color.BLACK
+	_fade.size = DESIGN_SIZE
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_fade)
+	_fade.hide()
+
+	_audio = MenuAudio.new()
+	add_child(_audio)
+	resized.connect(_layout)
+	_layout()
+	_buttons[0].grab_focus()
+
+func _layout() -> void:
+	var ratio := minf(size.x / DESIGN_SIZE.x, size.y / DESIGN_SIZE.y)
+	_stage.scale = Vector2.ONE * ratio
+	_stage.position = (size - DESIGN_SIZE * ratio) * 0.5
+
+func _build_home() -> void:
+	_home = Control.new()
+	_home.size = DESIGN_SIZE
+	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_home)
+	_put_label(_home, "一段关于感知、生活与选择的游戏", Vector2(88, 247), 18, SOFT)
+	_put_label(_home, "盲", Vector2(74, 68), 126, WHITE)
+	var motto := _put_label(_home, "用另一种方式，\n看见这个世界。", Vector2(1063, 231), 21, WHITE)
+	motto.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.78))
+	motto.add_theme_constant_override("shadow_outline_size", 2)
+	_rule(_home, Rect2(84, 69, 253, 1), Color("#686663"))
+	_rule(_home, Rect2(1041, 231, 1, 59), Color("#93908a"))
+	_rule(_home, Rect2(49, 665, 1182, 1), Color("#464441"))
+	_put_label(_home, "建议佩戴耳机", Vector2(84, 679), 16, SOFT)
+	_put_label(_home, "↑ ↓  选择     回车  确认", Vector2(1007, 680), 15, SOFT)
+	var version := _put_label(_home, TlaDeveloper.version_text(), Vector2(862, 680), 15, MUTED)
+	version.name = "VersionLabel"
+	if TlaDeveloper.available():
+		version.mouse_filter = Control.MOUSE_FILTER_STOP
+		var hint := _put_label(_home, "", Vector2(476, 679), 16, WHITE)
+		version.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+				if TlaDeveloper.click_version(Time.get_ticks_msec()):
+					hint.text = "开发者模式已启用，按 F1 切换。"
+		)
+	var box := VBoxContainer.new()
+	box.position = Vector2(83, 304)
+	box.size.x = 304
+	box.add_theme_constant_override("separation", 8)
+	_home.add_child(box)
+	var resume := _button(box, "继续游戏", func() -> void: _start(TlaProgress.resume_level, false))
+	resume.disabled = not TlaProgress.playable_levels().has(TlaProgress.resume_level)
+	_buttons.append(resume)
+	box.move_child(_button(box, "开始游戏", _choose_day), 0)
+	_buttons.push_front(box.get_child(0) as Button)
+	_buttons.append(_button(box, "游戏设置", _open_settings))
+	_buttons.append(_button(box, "操作说明", _open_controls))
+	_buttons.append(_button(box, "章节选择", _open_chapters))
+	_buttons.append(_button(box, "我的记录", _open_archives))
+	_buttons.append(_button(box, "退出游戏", get_tree().quit))
+	_buttons[0].custom_minimum_size.y = 47.0
+
+func _build_page() -> void:
+	_page = Control.new()
+	_page.size = DESIGN_SIZE
+	_stage.add_child(_page)
+	_rule(_page, Rect2(Vector2.ZERO, DESIGN_SIZE), Color(0.03, 0.03, 0.03, 0.88))
+	var panel := Panel.new()
+	panel.position = Vector2(290, 60)
+	panel.size = Vector2(700, 600)
+	panel.add_theme_stylebox_override("panel", _style(Color("#181818"), Color("#565553"), 14))
+	_page.add_child(panel)
+	_page_title = _put_label(panel, "", Vector2(37, 26), 31, WHITE)
+	_rule(panel, Rect2(36, 77, 628, 1), Color("#424242"))
+	_page_scroll = ScrollContainer.new()
+	_page_scroll.position = Vector2(35, 93)
+	_page_scroll.size = Vector2(630, 431)
+	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_scroll.follow_focus = true
+	panel.add_child(_page_scroll)
+	_page_body = VBoxContainer.new()
+	_page_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_body.add_theme_constant_override("separation", 8)
+	_page_scroll.add_child(_page_body)
+	var nav := HBoxContainer.new()
+	nav.position = Vector2(37, 539)
+	nav.size.x = 148
+	panel.add_child(nav)
+	_back = _button(nav, "返回   Esc", _close_page)
+	_page.hide()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _page.visible and event.is_action_pressed("ui_cancel"):
+		_close_page()
+		get_viewport().set_input_as_handled()
+
+func _open_page(title: String) -> void:
+	_return_focus = get_viewport().gui_get_focus_owner()
+	_chapter_buttons.clear()
+	for item in _page_body.get_children():
+		_page_body.remove_child(item)
+		item.queue_free()
+	_page_title.text = title
+	_home.hide()
+	_page.show()
+	_page_scroll.set_deferred("scroll_vertical", 0)
+	_back.grab_focus()
+
+func _close_page() -> void:
+	_page.hide()
+	_home.show()
+	if is_instance_valid(_return_focus):
+		_return_focus.grab_focus()
+	else:
+		_buttons[0].grab_focus()
+
+func _choose_day() -> void:
+	if TlaProgress.is_lite():
+		_start(1, true)
+		return
+	_open_page("今天想做什么？")
+	_page_line("初次来社区，可以先走普通日。想从下楼开始，选「章节选择」。", SOFT)
+	for id in [14, 15, 16, 17, 18]:
+		var button := _button(_page_body, TlaProgress.level_title(id), func() -> void: _start(id, true))
+		_chapter_buttons.append(button)
+	_page_line("「同一条路」里，你会在巷子修整前后各送一次饭盒。", MUTED)
+	_chapter_buttons[0].grab_focus()
+
+func _open_chapters() -> void:
+	_open_page("章节选择")
+	for id: int in TlaProgress.playable_levels():
+		if id == 1 or (id == 100 and not TlaProgress.is_lite()):
+			_page_line("第一章   下楼" if id == 1 else "第二章   上街", MUTED)
+		elif id == 11:
+			_page_line("第三章   恢复生活", MUTED)
+		elif id == TlaProgress.NEIGHBORHOOD_LEVEL:
+			_page_line("社区  ·  自由走访", MUTED)
+		var complete: bool = TlaProgress.is_completed(id) or (id == 100 and TlaProgress.story_completed)
+		var text := TlaProgress.level_title(id) + ("     已完成" if complete else "")
+		_chapter_buttons.append(_button(_page_body, text, func() -> void: _start(id, true)))
+	if not _chapter_buttons.is_empty():
+		_chapter_buttons[0].grab_focus()
+
+func _open_archives() -> void:
+	_open_page("我的记录")
+	for i in range(TlaNotes.NOTES.size()):
+		var entry: Dictionary = TlaNotes.NOTES[i]
+		if TlaNotes.is_unlocked(i):
+			_page_line(String(entry["title"]), WHITE)
+			_page_line(String(entry["body"]), SOFT)
+		else:
+			_page_line("%03d   — — —" % (i + 1), MUTED)
+	if not TlaNotes.found.is_empty():
+		_page_line("摸到过的东西", WHITE)
+		for line in TlaNotes.found:
+			_page_line(line, SOFT)
+
+func _open_controls() -> void:
+	_open_page("操作说明")
+	for line: String in [
+		"W A S D / 方向键    移动     鼠标    转动视角",
+		"左键 / J    轻敲       右键 / K    重敲",
+		"按住 X    盲杖扫探     按住 C    摸探 / 扶边",
+		"社区    按住 B 抬臂防护     H 将购物袋收进背包或取出",
+		"E    摸读 / 问路",
+		"朝声音按住 Q    专注聆听",
+		"F    回想任务和摸过的地标",
+		"被推偏或遇到封路时    V    整理 / 确认朝向    Shift+V    暂放",
+		"Shift    跑步（真实模式和第三章）",
+		"G    清单 / 盲杖（社区和 3-2）。手持清单时，右键开合，按住左键滑动摸读。",
+		"Tab    我的记录     Esc    暂停     F11    全屏 / 窗口",
+	]:
+		_page_line(line, SOFT)
+
+func _open_settings() -> void:
+	_open_page("游戏设置")
+	_slider("主音量", -30.0, 0.0, 1.0, AudioServer.get_bus_volume_db(0),
+		func(v: float) -> void: AudioServer.set_bus_volume_db(0, v))
+	_slider("鼠标灵敏度", 0.5, 3.0, 0.05, TlaConfig.perception.mouse_sensitivity / 0.0032,
+		func(v: float) -> void: TlaConfig.perception.mouse_sensitivity = 0.0032 * v)
+	var realism := _button(_page_body, "", Callable())
+	realism.text = "真实模式    " + ("开" if TlaProgress.realism else "关")
+	realism.pressed.connect(func() -> void:
+		TlaProgress.set_realism(not TlaProgress.realism)
+		TlaInjury.set_realism(TlaProgress.realism)
+		realism.text = "真实模式    " + ("开" if TlaProgress.realism else "关")
+	)
+	var motion := _button(_page_body, "", Callable())
+	motion.text = "菜单动效    " + ("开" if TlaProgress.menu_motion else "关")
+	motion.pressed.connect(func() -> void:
+		TlaProgress.set_menu_motion(not TlaProgress.menu_motion)
+		motion.text = "菜单动效    " + ("开" if TlaProgress.menu_motion else "关")
+	)
+	_slider("视野范围", 60.0, 95.0, 1.0, TlaProgress.camera_fov, func(v: float) -> void:
+		TlaProgress.set_camera_preferences(TlaProgress.stable_camera, TlaProgress.center_dot, v))
+	var camera := _button(_page_body, "镜头动效    " + TlaProgress.camera_motion_label(), Callable())
+	camera.tooltip_text = "点击切换镜头动效：关闭、低、中、高。"
+	camera.pressed.connect(func() -> void:
+		TlaProgress.set_camera_motion((TlaProgress.camera_motion + 1) % TlaProgress.CAMERA_MOTION_LABELS.size())
+		camera.text = "镜头动效    " + TlaProgress.camera_motion_label())
+	var center := _button(_page_body, "", Callable())
+	center.text = "中央参照点    " + ("开" if TlaProgress.center_dot else "关")
+	center.pressed.connect(func() -> void:
+		TlaProgress.set_camera_preferences(TlaProgress.stable_camera, not TlaProgress.center_dot, TlaProgress.camera_fov)
+		center.text = "中央参照点    " + ("开" if TlaProgress.center_dot else "关"))
+	realism.grab_focus()
+
+func _slider(text: String, minimum: float, maximum: float, step: float, value: float, callback: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 46.0
+	row.add_theme_constant_override("separation", 18)
+	_page_body.add_child(row)
+	var label := _make_label(text, 17, SOFT)
+	label.custom_minimum_size.x = 158.0
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = minimum
+	slider.max_value = maximum
+	slider.step = step
+	slider.value = value
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.value_changed.connect(callback)
+	row.add_child(slider)
+
+func _start(level_id: int, fresh: bool) -> void:
+	if _starting or not TlaProgress.playable_levels().has(level_id):
+		return
+	_starting = true
+	_audio.fade_out(0.25 if TlaProgress.menu_motion else 0.0)
+	TlaProgress.select(level_id)
+	TlaProgress.enter_level(level_id, fresh)
+	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for item in _buttons + _chapter_buttons:
+		item.disabled = true
+	_back.disabled = true
+	if not TlaProgress.menu_motion:
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		return
+	_fade.modulate.a = 0.0
+	_fade.show()
+	var tween := create_tween()
+	tween.tween_property(_fade, "modulate:a", 1.0, 0.32)
+	tween.tween_callback(func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn"))
+
+func _button(parent: Container, text: String, callback: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(0, 37)
+	b.add_theme_font_override("font", TlaFont.cjk())
+	b.add_theme_font_size_override("font_size", 19)
+	b.add_theme_color_override("font_color", SOFT)
+	b.add_theme_color_override("font_focus_color", INK)
+	b.add_theme_color_override("font_hover_color", INK)
+	b.add_theme_color_override("font_pressed_color", INK)
+	b.add_theme_color_override("font_disabled_color", Color("#73716d"))
+	b.add_theme_stylebox_override("normal", _style(Color(0.045, 0.045, 0.045, 0.93), Color("#5e5c59"), 22))
+	var focus_style := _style(WHITE, WHITE, 22)
+	focus_style.shadow_color = Color(0.91, 0.89, 0.84, 0.22)
+	focus_style.shadow_size = 7
+	b.add_theme_stylebox_override("focus", focus_style)
+	b.add_theme_stylebox_override("hover", _style(WHITE, WHITE, 22))
+	b.add_theme_stylebox_override("pressed", _style(Color("#cdcac4"), WHITE, 22))
+	b.add_theme_stylebox_override("disabled", _style(Color("#121212"), Color("#343434"), 22))
+	b.focus_entered.connect(func() -> void:
+		focus_style.bg_color = WHITE
+		if TlaProgress.menu_motion:
+			focus_style.bg_color = Color("#c8c6c2")
+			b.create_tween().tween_property(focus_style, "bg_color", WHITE, 0.18)
+		if _audio != null:
+			_audio.tick()
+	)
+	b.mouse_entered.connect(func() -> void:
+		if not b.disabled:
+			b.grab_focus()
+	)
+	b.pressed.connect(func() -> void:
+		if _audio != null:
+			_audio.confirm()
+		if callback.is_valid():
+			callback.call()
+	)
+	parent.add_child(b)
+	return b
+
+func _style(color: Color, border: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left = 22
+	style.content_margin_right = 18
+	return style
+
+func _page_line(text: String, color: Color) -> void:
+	var label := _make_label(text, 17, color)
+	label.custom_minimum_size.y = 27
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_page_body.add_child(label)
+
+func _put_label(parent: Control, text: String, pos: Vector2, font_size: int, color: Color) -> Label:
+	var label := _make_label(text, font_size, color)
+	label.position = pos
+	parent.add_child(label)
+	return label
+
+func _make_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", TlaFont.cjk())
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+func _rule(parent: Control, rect: Rect2, color: Color) -> void:
+	var line := ColorRect.new()
+	line.position = rect.position
+	line.size = rect.size
+	line.color = color
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(line)

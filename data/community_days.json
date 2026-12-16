@@ -1,0 +1,33 @@
+{
+  "days": {
+    "ordinary": {"label":"普通日","works":false,"shop":"open","guide":true,"task":"clinic"},
+    "market": {"label":"赶集日","works":false,"shop":"open","guide":true,"task":"shopping","layers":["fair"]},
+    "works": {"label":"施工日","works":true,"shop":"open","guide":true,"task":"clinic"},
+    "saturday": {"label":"忙碌的星期六","works":true,"shop":"open","guide":true,"task":"saturday","layers":["fair"]},
+    "before": {"label":"同一条路 · 修整前","works":true,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery"]},
+    "after": {"label":"同一条路 · 修整后","works":false,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery","accessible"]}
+  },
+  "layers": {
+    "fair": {
+      "noise":{"market_walk":0.85,"market_hall":1.0},
+      "props":[
+        {"id":"fruit_cart","kind":"stall","position":[18,71],"yaw":0},
+        {"id":"flour_cart","kind":"stall","position":[31,71],"yaw":0}
+      ],
+      "npcs":[
+        {"id":"basket_local","label":"提菜篮的居民","role":"friendly","region":"market_walk","from":[14,66.7],"to":[24,66.7],"speed":0.95,"phase":0.33,"dialogue":"西侧入口清静，贴着外墙走能摸到门牌。"},
+        {"id":"visiting","label":"头一回来赶集的人","role":"passerby","region":"market_hall","from":[18.6,77.5],"to":[18.6,83],"speed":0.8,"phase":0.18,"dialogue":"我也刚来，只听见前面有人摆摊。"}
+      ],
+      "audio_zones":[{"id":"market_queue","position":[19,70.5],"stream":"res://assets/audio/ambience.wav","db":-26,"range":13}],
+      "points":[{"id":"alternate_goods","label":"赶集日的干货摊","position":[19.6,83.6],"height":1.05}],
+      "upper_obstacles":[{"id":"awning","label":"摊位伸出的遮棚横杆","position":[28.7,76.9],"size":[2.1,0.3,0.34],"height":1.52}]
+    },
+    "delivery": {
+      "points":[{"id":"lunch_drop","label":"老周的饭盒架","position":[50.6,30.55],"height":1.15}]
+    },
+    "accessible": {
+      "tactile_paths":[{"id":"repaired_lane","width":0.62,"points":[[37,29.5],[50.2,29.5]]}],
+      "landmarks":[{"id":"new_lane_rail","label":"巷里新装的扶手","position":[41.5,30.28],"size":[7.5,0.88,0.16],"material":"wood","region":"courtyard"}]
+    }
+  }
+}
