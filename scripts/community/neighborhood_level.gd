@@ -5,7 +5,7 @@ const INTRO := {
 	"clinic": "要去健康中心。资料在右前方，朝它按 E。按 F 回想下一步。",
 	"shopping": "今晚和姐姐做汤。去市场照单买菜，带回家。G 换清单，右键打开。",
 	"saturday": "姐姐说她洗碗。我要买菜、办登记，再回家。右前方是资料袋，按 F 回想。",
-	"delivery": "把饭盒送到巷子另一头。老周家的架子就在东口扶栏旁。",
+	"delivery": "把饭盒送到东口扶栏旁。老周说，他会敲两下木架。",
 	"sunday": "顺着凸条进物业厅，七楼婆婆给我留了座。",
 }
 const SundayMeal := preload("res://scripts/community/sunday_meal.gd")
@@ -43,6 +43,10 @@ var _sound: NeighborhoodAudio
 var _orientation: Reorientation
 var _left_home := false
 var _works_seen := false
+var _notice_read := false
+var _rack_beats := 0
+var _beat_left := 0.0
+var _rail_recognized := false
 var _time_warned := false
 var _offered_reschedule := false
 var appointment_outcome: StringName = &""
@@ -318,8 +322,24 @@ func _build_task() -> void:
 		perception.player.add_child(_checklist)
 		perception.player.checklist = _checklist
 
+# 声源在两天都不挪动。让声音越过封栏，但绝不把它当成通路证明。
+func _tick_rack(delta: float, at: Vector2, works: Dictionary) -> void:
+	if _rack_beats >= 2 or not perception.input_available():
+		return
+	if _rack_beats == 0:
+		if not Layout.rectangle(works["approach_rect"]).has_point(at):
+			return
+	else:
+		_beat_left -= delta
+		if _beat_left > 0.0:
+			return
+	_rack_beats += 1
+	_beat_left = 0.53
+	var rack: Dictionary = points["lunch_drop"]
+	cue(Layout.point(rack.position, rack.height), preload("res://assets/audio/strike_wood_light_0.wav"), -10.5)
+
 func _deliver_lunch() -> void:
-	var ending := "过阵子，等巷子修好再来。" if level_id == 18 else "下回换老周给我带他拿手的馄饨。"
+	var ending := "老周：“就隔一条巷子，早知道我去拿。”" if level_id == 18 else "这回，真就隔一条巷子。下回换他送馄饨。"
 	finish_task("饭盒放好了。这趟走了约 %d 米。%s" % [roundi(_trip_meters), ending])
 
 func _needs_food() -> bool:
@@ -372,6 +392,7 @@ func _take_document() -> void:
 	answer("资料袋就在身上。沿脚边的凸条出门，按住 X 能扫到它。")
 
 func _read_works_notice() -> void:
+	_notice_read = true
 	_notice_roadworks()
 	_orientation.record_interaction("施工告示说前面暂时封闭", &"roadworks", 0.95, &"blocked")
 	answer("告示：本段窄巷暂时封闭。退回入口扶栏，沿屋外凸条从另一侧绕过去。")
@@ -381,7 +402,9 @@ func _notice_roadworks() -> void:
 		return
 	if _orientation.begin_detour():
 		_works_seen = true
-		answer("这里的巷子封住了。可以沿路绕，也可以按 V 理一理手边的线索。")
+		if not _notice_read:
+			answer("横着一道硬栏。我把饭盒往怀里收了收。" if errand == "delivery"
+				else "横着一道硬栏。往前的路呢？", 3.8)
 
 func _read_center_sign() -> void:
 	_confirmed_sign = true
@@ -494,6 +517,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
 
 func update_touch(player: FirstPersonPlayer) -> void:
+	if level_id == 19 and not _rail_recognized and _touching_landmark == &"new_lane_rail":
+		_rail_recognized = true
+		answer("我又把饭盒往怀里收了收。这回，扶手顺着巷子往前。", 3.8)
 	if _meal != null:
 		_meal.feel(player)
 		return
@@ -509,6 +535,9 @@ func information() -> String:
 		return _meal.recall()
 	var parcel := "\n顺手的纸袋可送到住宅区物业。" if _has_parcel else ""
 	if errand == "delivery":
+		if _works_seen and Layout.rectangle(layout.data["roadworks"]["approach_rect"]).has_point(
+				Vector2(perception.player.global_position.x, perception.player.global_position.z)):
+			return INTRO.delivery + "\n退回巷口，沿屋外凸条绕行。也可朝告示按 E 摸读。"
 		return INTRO.delivery
 	if _needs_food() and (errand == "shopping" or not appointment_outcome.is_empty()):
 		return _food_goal() + parcel
@@ -659,6 +688,7 @@ func update_life(delta: float) -> void:
 func _tick_trip(delta: float, at: Vector2) -> void:
 	var works: Dictionary = layout.data["roadworks"]
 	if errand == "delivery":
+		_tick_rack(delta, at, works)
 		var step := perception.player.global_position.distance_to(_last_step)
 		if step < 1.0:
 			_trip_meters += step

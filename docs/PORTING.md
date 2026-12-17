@@ -20,6 +20,7 @@ godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 res://tests/test_community_days.tscn -- --level=20
 godot --headless --path . --fixed-fps 60 res://tests/test_community_days.tscn -- --level=20 --books
 godot --headless --path . --fixed-fps 60 res://tests/test_mobile_controls.tscn -- --touch-size=844x390
+godot --headless --path . --fixed-fps 60 res://tests/test_background_pause.tscn
 ```
 
 试玩时可用 `godot --path . res://scenes/main.tscn -- --level=17 --touch` 进入星期六。命令行指定关卡不会保存正式进度。其他测试请隔离存档目录。桌面模拟触控不能替代实体手机。
