@@ -24,9 +24,12 @@ const NOTES: Array[Dictionary] = [
 	{"title": "008  站台第二根柱子 / SECOND COLUMN", "body": "柱子中段有块凸起来的广告钉。摸到它就离出口不远。"},
 	{"title": "009  一块门牌 / A DOORPLATE", "body": "五家店的门牌都在门柱上，高度刚好。得用手读。"},
 	{"title": "010  回来的路 / THE WAY BACK", "body": "回去比来的时候快。不是因为路短了。"},
+	{"title": "011  晚饭", "body": "我买菜，她洗碗。姐姐说星期天去楼下吃长桌饭，谁也不用洗。"},
+	{"title": "012  东口的扶栏", "body": "饭盒还给老周了。那条巷子里的凸条一直铺到了头。"},
+	{"title": "013  留个座", "body": "一张桌子一个结，一张两个。下回布置长桌饭，我也去帮着系。"},
 ]
 
-const LEVELS_FOR_NOTES: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const LEVELS_FOR_NOTES: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 17, 19, 20]
 
 var unlocked: Array[int] = []
 var found: Array[String] = []

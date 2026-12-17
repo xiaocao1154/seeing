@@ -102,13 +102,25 @@ def surfaces(parts, data):
 
 
 def marker_layers(parts, data):
-    for route in data["routes"][:2]:
-        color = MAIN if route["id"] == "clinic_direct" else ALTERNATE
-        parts.append(line(route["points"], f'stroke="{color}" stroke-width="6" stroke-dasharray="5 7" opacity=".8"'))
     works = data["roadworks"]
     bypass = next(route for route in data["routes"] if route["id"] == "works_bypass")
-    parts.append(line(bypass["points"], 'stroke="#74538a" stroke-width="5" stroke-dasharray="7 4"'))
-    parts.append(line(works["closed_path"], f'stroke="{WORKS}" stroke-width="2" stroke-dasharray="2 4"'))
+    task = data.get("task", "clinic")
+    paths = {p["id"]: p["points"] for p in data["tactile_paths"]}
+    if task in ("saturday", "clinic"):
+        parts.append(line(data["routes"][0]["points"], f'stroke="{MAIN}" stroke-width="6" stroke-dasharray="5 7" opacity=".8"'))
+    if task == "clinic":
+        parts.append(line(data["routes"][1]["points"], f'stroke="{ALTERNATE}" stroke-width="6" stroke-dasharray="5 7" opacity=".8"'))
+    elif task in ("saturday", "shopping"):
+        parts.append(line(paths["home_exit"][:3] + paths["west_market"], f'stroke="{MAIN}" stroke-width="6" stroke-dasharray="5 7" opacity=".8"'))
+        parts.append(line(paths["quiet_market"], f'stroke="{ALTERNATE}" stroke-width="6" stroke-dasharray="5 7" opacity=".8"'))
+    elif task == "sunday":
+        parts.append(line([data["spawn"], paths["property"][-1]], f'stroke="{MAIN}" stroke-width="6" stroke-dasharray="5 7"'))
+        parts.append(line(paths["tea_cross"], f'stroke="{ALTERNATE}" stroke-width="6" stroke-dasharray="5 7"'))
+    elif task == "delivery" and not data["works"]:
+        parts.append(line(paths["repaired_lane"], f'stroke="{MAIN}" stroke-width="6" stroke-dasharray="5 7"'))
+    if data.get("works", True):
+        parts.append(line(bypass["points"], 'stroke="#74538a" stroke-width="5" stroke-dasharray="7 4"'))
+        parts.append(line(works["closed_path"], f'stroke="{WORKS}" stroke-width="2" stroke-dasharray="2 4"'))
     for edge in works["channel_edges"]:
         parts.append(box(edge, 'fill="#596367"'))
     if data.get("works", True):
@@ -162,7 +174,7 @@ def legend(parts, data):
     parts.append('<path d="M1195,29 l-7,22 7,-5 7,5z" fill="#243a42"/>')
     parts.append(label("场景与可达性", right, 137, 24, bold=True))
     for index, (name, color, dash) in enumerate([
-        ("主线路径", MAIN, "5 6"), ("绕行路线", ALTERNATE, "5 6"), ("连续盲道", GOLD, ""),
+        ("任务路径", MAIN, "5 6"), ("分岔或绕行", ALTERNATE, "5 6"), ("连续盲道", GOLD, ""),
         ("NPC 往返", WALKER, "4 3"), ("车辆行驶", TRAFFIC, "8 4"), ("声源最大范围", SOUND, "5 4"),
     ]):
         y = 169 + index * 25
@@ -175,18 +187,19 @@ def legend(parts, data):
     parts.append(label("交互与设施", right, 409, 23, bold=True))
     for index, item in enumerate(data["points"], 1):
         x, z = item["position"]
-        y = 438 + (index - 1) * 19
+        y = 433 + (index - 1) * min(19, 393 / max(len(data["points"]) - 1, 1))
         parts.append(label(f"{index:02d}  {item['label']}", right, y, 14, MUTED))
         parts.append(label(f"({x:g}, {z:g})", 1210, y, 13, MUTED, anchor="end"))
     parts.append(label("环境声强参考（0 静 · 1 最嘈杂）", right, 844, 14, bold=True))
     parts.append(label("住宅 .13　公园 .16　健康中心 .19", right, 866, 14, MUTED))
-    parts.append(label("公交 .60　主街 .76　市场 .91", right, 888, 14, MUTED))
+    market = next(zone["noise"] for zone in data["regions"] if zone["id"] == "market_hall")
+    parts.append(label(f"公交 .60　主街 .76　市场 {market:.2f}", right, 888, 14, MUTED))
     parts.append(line([(64, 870), (166.08, 870)], 'stroke="#263e43" stroke-width="2.4"', False))
     for x, text in [(64, "0"), (115.04, "8"), (166.08, "16 m")]:
         parts.append(line([(x, 866), (x, 874)], 'stroke="#263e43" stroke-width="1.6"', False))
         parts.append(label(text, x, 891, 12, MUTED, anchor="middle"))
     parts.append(label("每格 8 m · X 向东 · Z 向南 · 128 × 112 m", 229, 875, 15, MUTED))
-    parts.append(label("来源　tla/data/v4_neighborhood.json", right, 903, 13, MUTED))
+    parts.append(label("v4_neighborhood.json + community_days.json" if "task" in data else "来源　tla/data/v4_neighborhood.json", right, 910, 12, MUTED))
 
 
 def render(data):

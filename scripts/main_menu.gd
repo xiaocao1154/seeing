@@ -155,7 +155,7 @@ func _choose_day() -> void:
 		return
 	_open_page("今天想做什么？")
 	_page_line("初次来社区，可以先走普通日。想从下楼开始，选「章节选择」。", SOFT)
-	for id in [14, 15, 16, 17, 18]:
+	for id in [14, 15, 16, 17, 18, 20]:
 		var button := _button(_page_body, TlaProgress.level_title(id), func() -> void: _start(id, true))
 		_chapter_buttons.append(button)
 	_page_line("「同一条路」里，你会在巷子修整前后各送一次饭盒。", MUTED)

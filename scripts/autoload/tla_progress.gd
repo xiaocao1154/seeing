@@ -6,7 +6,7 @@ extends Node
 const SAVE_PATH := "user://tla_progress.cfg"
 const STORY_LEVEL: int = 100
 const NEIGHBORHOOD_LEVEL := 14
-const COMMUNITY_LEVELS: Array[int] = [14, 15, 16, 17, 18, 19]
+const COMMUNITY_LEVELS: Array[int] = [14, 15, 16, 17, 18, 19, 20]
 
 enum CameraMotion { OFF, LOW, MEDIUM, HIGH }
 const CAMERA_MOTION_LABELS: Array[String] = ["关闭", "低", "中", "高"]
@@ -59,6 +59,7 @@ static func playable_levels() -> Array[int]:
 var selected_level: int = 1
 var resume_level: int = 0
 var street_seed: int = 0
+var meal_seat := 0
 var menu_motion: bool = true
 var camera_motion: int = CameraMotion.LOW:
 	set(value):
@@ -87,7 +88,7 @@ func level_title(id: int) -> String:
 		9: "2-4  站台", 102: "◇  围堵", 10: "2-5  门牌",
 		11: "3-1  来不及了", 12: "3-2  喧嚣之中", 13: "3-3  顺路还饭盒", 14: "普通日 · 平凡的一天",
 		15: "赶集日 · 今晚做汤", 16: "施工日 · 换一条路", 17: "忙碌的星期六",
-		18: "同一条路 · 修整前", 19: "同一条路 · 修整后",
+		18: "同一条路 · 修整前", 19: "同一条路 · 修整后", 20: "星期天 · 留个座",
 	}
 	return TITLES.get(id, "关卡 %d" % id)
 
@@ -112,6 +113,9 @@ func enter_level(level_id: int, fresh_layout: bool = false) -> void:
 	var new_layout := level_id == 10 and (fresh_layout or resume_level != 10 or street_seed == 0)
 	if new_layout:
 		street_seed = maxi(1, randi())
+	# 重新挑这一天时才更换座位。暂停重开或继续游戏保留已经摸过的布局。
+	if level_id == 20 and fresh_layout and is_completed(20):
+		meal_seat = 1 - meal_seat
 	if resume_level != level_id or fresh_layout or new_layout:
 		resume_level = level_id
 		_save()
@@ -163,6 +167,7 @@ func _save() -> void:
 	cfg.set_value("progress", "realism", realism)
 	cfg.set_value("progress", "resume_level", resume_level)
 	cfg.set_value("progress", "street_seed", street_seed)
+	cfg.set_value("progress", "meal_seat", meal_seat)
 	cfg.set_value("settings", "menu_motion", menu_motion)
 	cfg.set_value("settings", "stable_camera", stable_camera)
 	cfg.set_value("settings", "camera_motion", camera_motion)
@@ -189,6 +194,7 @@ func _load() -> void:
 	var legacy_resume := selected_level if selected_level != 1 or not completed.is_empty() else 0
 	resume_level = int(cfg.get_value("progress", "resume_level", legacy_resume))
 	street_seed = int(cfg.get_value("progress", "street_seed", 0))
+	meal_seat = clampi(int(cfg.get_value("progress", "meal_seat", 0)), 0, 1)
 	menu_motion = bool(cfg.get_value("settings", "menu_motion", true))
 	_load_camera_settings(cfg)
 	if not playable_levels().has(resume_level):

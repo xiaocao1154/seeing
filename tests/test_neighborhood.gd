@@ -51,8 +51,8 @@ func _test_geometry() -> void:
 				clear = false
 		_expect(clear, "%s 可用真实玩家碰撞体走通" % route["label"])
 	var closed: Array = data["roadworks"]["closed_path"]
-	_expect(not _clear_sweep(player_shape, Layout.point(closed[0], 0.95), Layout.point(closed[1], 0.95)),
-		"施工原路在实际物理中被挡住")
+	var open := _clear_sweep(player_shape, Layout.point(closed[0], 0.95), Layout.point(closed[1], 0.95))
+	_expect(open != bool(_level.layout.day.works), "施工原路有围挡" if _level.layout.day.works else "无施工时原路可直接通过")
 	for building: Dictionary in data["buildings"]:
 		if not building.get("interior", false):
 			continue
@@ -238,8 +238,8 @@ func _check_community_choices() -> void:
 		reached = await _walk_to(point) and reached
 	_expect(reached, "无需完成 V 流程，也能实际步行绕过封栏")
 
-func _drive_main_task(detour: bool) -> void:
-	Engine.time_scale = 2.8
+func _drive_main_task(detour: bool, speed := 2.8, courtyard_stop := Callable()) -> void:
+	Engine.time_scale = speed
 	_player.rotation.y = -PI * 0.5
 	await _frames(5)
 	_key(KEY_E)
@@ -247,6 +247,8 @@ func _drive_main_task(detour: bool) -> void:
 	var reached := true
 	for target: Vector2 in [Vector2(16, 12), Vector2(20.9, 12.0), Vector2(27.5, 12.0), Vector2(29.0, 24.0)]:
 		reached = await _walk_to(target) and reached
+	if courtyard_stop.is_valid():
+		await courtyard_stop.call()
 	if detour:
 		for target: Vector2 in [Vector2(26, 24), Vector2(26, 46)]:
 			reached = await _walk_to(target) and reached
@@ -271,8 +273,7 @@ func _drive_main_task(detour: bool) -> void:
 	_expect(reached, "连续步行走通%s" % ("市场和公交绕行路线" if detour else "北侧直达路线"))
 	var late := OS.get_cmdline_user_args().has("--late")
 	if late:
-		_level.remaining = 0.05
-		await _frames(8)
+		await _wait_for_closing()
 		_expect(_level.remaining == 0.0 and _level._took_document, "实际倒计时结束后资料仍留在身上")
 		await _at_point("clinic_desk")
 		_expect(not _task_won and _heard.contains("确认"), "错过时段可以在原前台请求改约")
@@ -280,6 +281,14 @@ func _drive_main_task(detour: bool) -> void:
 	_expect(reached and _task_won and _level.completed, "连续步行过街、进室内、交资料完成任务")
 	_expect(_level.appointment_outcome == (&"rescheduled" if late else &"on_time"), "按时办理和确认改约都能收尾")
 	Engine.time_scale = 1.0
+
+func _wait_for_closing() -> void:
+	# 走得快时在前台等，保留任务实际的时间变化、提醒和过期处理。
+	var limit := ceili(_level.remaining * Engine.physics_ticks_per_second / Engine.time_scale) + 10
+	for i in range(limit):
+		if _level.remaining <= 0.0:
+			break
+		await get_tree().physics_frame
 
 func _cross(id: String, side: float) -> bool:
 	var crossing: Dictionary = _level._crossings[id]
@@ -318,7 +327,12 @@ func _clear_sweep(shape: Shape3D, a: Vector3, b: Vector3, facing := Basis.IDENTI
 	return limits.size() == 2 and limits[0] > 0.995
 
 func _walk_to(target: Vector2) -> bool:
-	for i in range(490):
+	# 公交站前直路有 27 米，按正常步速走完已超过旧脚本写死的 490 帧。
+	var origin := _player.global_position
+	var distance := Vector2(origin.x, origin.z).distance_to(target)
+	var seconds := 2.0 + distance / (TlaConfig.perception.walk_speed * 0.7)
+	var limit := maxi(490, ceili(seconds * Engine.physics_ticks_per_second / Engine.time_scale))
+	for i in range(limit):
 		var at := _player.global_position
 		if Vector2(at.x, at.z).distance_to(target) < 0.29:
 			Input.action_release("move_up")

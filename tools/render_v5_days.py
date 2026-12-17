@@ -9,8 +9,13 @@ def build_day(key, row, layers):
     data.update(row, version="V5.0")
     for name in row.get("layers", []):
         for group, entries in layers[name].items():
-            if group != "noise":
+            if group == "noise":
+                for zone in data["regions"]:
+                    zone["noise"] = entries.get(zone["id"], zone["noise"])
+            else:
                 data.setdefault(group, []).extend(entries)
+    data["points"] = [p for p in data["points"] if p["id"] not in row.get("hidden_points", [])
+                      and ("active_points" not in row or p["id"] in row["active_points"])]
     if not row["works"]:
         data["points"] = [p for p in data["points"] if p["id"] != "works_notice"]
         data["roadworks"]["closed_path"] = []

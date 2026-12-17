@@ -37,7 +37,7 @@ func _ready() -> void:
 
 	_amb = AudioStreamPlayer.new()
 	_amb.name = "MenuAmb"
-	_amb.bus = AudioBus.BUS_AMB
+	_amb.bus = AudioBus.BUS_MUSIC
 	if ResourceLoader.exists(MENU_MUSIC, "AudioStreamMP3"):
 		var music := load(MENU_MUSIC).duplicate() as AudioStreamMP3
 		music.loop = true

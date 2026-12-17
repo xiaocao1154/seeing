@@ -28,6 +28,7 @@ var _initial := 6.0
 var _thought_text := "还得去社区卫生服务中心。"
 var _traces: Array[Node3D] = []
 var _focused_sound: AudioStreamPlayer3D
+var _focus_return_bus: StringName = AudioBus.BUS_WORLD
 var _focus_scan_left := 0.0
 
 func _ready() -> void:
@@ -38,7 +39,8 @@ func _ready() -> void:
 func input_available() -> bool:
 	return is_instance_valid(player) and player.is_physics_processing() \
 		and not get_tree().paused and (hud == null or not hud.notes_open()) \
-		and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless")
+		and (TlaInput.touch_enabled() or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+			or DisplayServer.get_name() == "headless")
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
@@ -83,6 +85,8 @@ func set_thought(text: String, show_at_start: bool = false) -> void:
 func focused_sound_evidence() -> String:
 	if not focus or not is_instance_valid(_focused_sound) or not _focused_sound.playing:
 		return ""
+	if _focused_sound.name == &"CrowdSteps":
+		return "近处的脚步声"
 	return String(_focused_sound.get_meta("orientation_hint", "一处声音"))
 
 func set_prompt(text: String) -> void:
@@ -114,13 +118,14 @@ func _update_sound_focus(delta: float) -> void:
 	if not focus:
 		_release_focused_sound()
 		return
-	var world_bus := AudioServer.get_bus_index(AudioBus.BUS_WORLD)
-	if world_bus < 0 or AudioServer.is_bus_mute(0) or AudioServer.is_bus_mute(world_bus):
+	if AudioServer.is_bus_mute(0):
 		_release_focused_sound()
 		return
 	var eye := player.head_camera.global_position
 	if is_instance_valid(_focused_sound):
-		if (_focused_sound.bus == FOCUS_BUS and _audible_sound_db(_focused_sound, eye) > -INF
+		# 保持关注的角度略宽于初次选中。小幅转头不抖动，转过身就能听另一处。
+		if (_focused_sound.bus == FOCUS_BUS and _in_front(_focused_sound.global_position)
+				and _audible_sound_db(_focused_sound, eye) > -INF
 				and _can_hear_directly(_focused_sound, eye)):
 			return
 		_release_focused_sound()
@@ -133,7 +138,10 @@ func _update_sound_focus(delta: float) -> void:
 	var candidate: AudioStreamPlayer3D
 	for node in get_parent().find_children("*", "AudioStreamPlayer3D", true, false):
 		var sound := node as AudioStreamPlayer3D
-		if sound.bus != AudioBus.BUS_WORLD:
+		if sound.bus != AudioBus.BUS_WORLD and sound.bus != AudioBus.BUS_ZONES:
+			continue
+		# 同一段空气底声在十多处铺设，不能当作十多个可识别的方向地标。
+		if sound.get_meta("ambient_bed", false):
 			continue
 		var level_db := _audible_sound_db(sound, eye)
 		if level_db == -INF:
@@ -146,25 +154,30 @@ func _update_sound_focus(delta: float) -> void:
 			best_score = score
 			candidate = sound
 	if candidate != null:
-		if AudioServer.get_bus_index(FOCUS_BUS) < 0:
+		_focus_return_bus = candidate.bus
+		var index := AudioServer.get_bus_index(FOCUS_BUS)
+		if index < 0:
 			AudioBus.build()
-			var index := AudioServer.bus_count
+			index = AudioServer.bus_count
 			AudioServer.add_bus(index)
 			AudioServer.set_bus_name(index, FOCUS_BUS)
-			AudioServer.set_bus_send(index, AudioBus.BUS_WORLD)
 			AudioServer.set_bus_volume_db(index, FOCUS_BOOST_DB)
-		# 让关注增益经过原来的空间混响，不改声源自身的脚步或交通音量。
+		# 关注不能绕过玩家的分组音量或静音设置。
+		AudioServer.set_bus_send(index, _focus_return_bus)
 		candidate.bus = FOCUS_BUS
 		_focused_sound = candidate
 
 func _release_focused_sound() -> void:
 	if is_instance_valid(_focused_sound) and _focused_sound.bus == FOCUS_BUS:
-		_focused_sound.bus = AudioBus.BUS_WORLD
+		_focused_sound.bus = _focus_return_bus
 	_focused_sound = null
 	_focus_scan_left = 0.0
 
 func _audible_sound_db(sound: AudioStreamPlayer3D, eye: Vector3) -> float:
-	if not sound.playing or sound.is_queued_for_deletion() or sound.stream == null:
+	if not sound.playing or sound.stream_paused or sound.is_queued_for_deletion() or sound.stream == null:
+		return -INF
+	var bus := AudioServer.get_bus_index(_focus_return_bus if sound.bus == FOCUS_BUS else sound.bus)
+	if bus < 0 or AudioServer.is_bus_mute(bus):
 		return -INF
 	var reach := minf(sound.max_distance, FOCUS_MAX_RANGE) if sound.max_distance > 0.0 else FOCUS_MAX_RANGE
 	if sound.global_position.distance_squared_to(eye) > reach * reach:
@@ -218,7 +231,7 @@ func _in_front(at: Vector3) -> bool:
 func step_at(at: Vector3) -> void:
 	if not input_available() or player.global_position.distance_to(at) > PASSIVE_RANGE:
 		return
-	var gain := step_gain_db(at)
+	var gain := _step_gain(at, true)
 	if gain <= -10.0 or not can_reach(player.head_camera.global_position, at + Vector3.UP * 0.08):
 		return
 	_trace(at, clampf(0.32 + gain * 0.025, 0.08, 0.40), 0.60, 0.13)
@@ -229,11 +242,16 @@ func tactile_at(at: Vector3) -> void:
 func step_gain_db(at: Vector3) -> float:
 	if not is_instance_valid(player):
 		return 0.0
-	var facing_bonus := 5.0 if focus and _in_front(at) else 0.0
+	# 只在迈步时取样。隔墙听见一点脚步，但不能像站在面前一样听清。
+	var direct := can_reach(player.head_camera.global_position, at + Vector3.UP * 0.08)
+	return _step_gain(at, direct)
+
+func _step_gain(at: Vector3, direct: bool) -> float:
+	var facing_bonus := 5.0 if direct and focus and _in_front(at) else 0.0
 	var distraction := 4.5 if interruption > 0.0 else 0.0
 	if player.condition != null:
 		distraction += player.condition.fatigue * 3.0 + player.condition.tension * 4.0
-	return -noise * 10.0 + facing_bonus - distraction
+	return -noise * 10.0 + facing_bonus - distraction - (0.0 if direct else 8.0)
 
 func echo_strength() -> float:
 	var quality := player.condition.reliability() if player != null and player.condition != null else 1.0

@@ -127,7 +127,7 @@ func _on_bump(body: Node3D) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _automatic or not event.is_action_pressed("place"):
 		return
-	if DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if not TlaInput.touch_enabled() and DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	var player := get_tree().get_first_node_in_group("player") as FirstPersonPlayer
 	if player == null or player.checklist_open() or not _can_touch_handle(player):

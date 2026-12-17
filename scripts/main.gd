@@ -42,6 +42,7 @@ const GOALS: Dictionary = {
 	17: "去健康中心登记，买好晚饭的食材，然后回家。",
 	18: "把饭盒送到小巷东口老周家的架子上。巷子还在施工。",
 	19: "把饭盒送到老周家的架子上。巷子修好了，盲道和扶手都装上了。",
+	20: "周日长桌饭。去物业厅找七楼婆婆，桌上系着两个布结。",
 	STORY_LEVEL: "跟着这条线走。",
 	DEAD_END_LEVEL: "盲道把你带到哪儿，你就走到哪儿。",
 	BLOCKADE_LEVEL: "最后一段。过不去就敲那辆车。",
@@ -148,6 +149,10 @@ func _ready() -> void:
 	var pause := PauseMenu.new()
 	pause.name = "PauseMenu"
 	add_child(pause)
+	var touch := preload("res://scripts/ui/touch_controls.gd").new()
+	touch.name = "TouchControls"
+	add_child(touch)
+	touch.setup(player, _level_id)
 
 	# 过渡层：layer 50，在 HUD 之上、暂停菜单之下。
 	# 进关时从黑场淡入——新场景的第一帧不该是"啪一下全亮"。
@@ -166,6 +171,8 @@ func _ready() -> void:
 	_apply_view()
 	if level is LifeLevel and _shot_view == "initial":
 		_player.position = (level as LifeLevel).start
+		if level is NeighborhoodLevel and level.layout.day.has("facing"):
+			_player.rotation.y = deg_to_rad(level.layout.day.facing)
 	if not _shot_path.is_empty():
 		_run_screenshot()
 

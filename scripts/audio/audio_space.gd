@@ -76,6 +76,32 @@ const PROFILES: Dictionary = {
 		"tone_hz": 17000.0,
 		"air_db": -1.0,
 	},
+	# 社区里沿用同一套效果器。家具和货架让尾音变短，硬地走廊则留下一点余响。
+	# 这些参数为玩法调音，不对应实测的建筑声学标准。
+	&"home": {
+		"room_size": 0.24, "damping": 0.69, "wet": 0.13,
+		"predelay": 6.0, "tone_hz": 14500.0, "air_db": 0.0,
+	},
+	&"clinic_hall": {
+		"room_size": 0.51, "damping": 0.32, "wet": 0.28,
+		"predelay": 15.0, "tone_hz": 17800.0, "air_db": 0.0,
+	},
+	&"shop_hall": {
+		"room_size": 0.33, "damping": 0.56, "wet": 0.18,
+		"predelay": 9.0, "tone_hz": 15200.0, "air_db": 0.0,
+	},
+	&"property_hall": {
+		"room_size": 0.41, "damping": 0.47, "wet": 0.21,
+		"predelay": 11.0, "tone_hz": 16100.0, "air_db": 0.0,
+	},
+	&"facility_hall": {
+		"room_size": 0.29, "damping": 0.23, "wet": 0.30,
+		"predelay": 7.0, "tone_hz": 17600.0, "air_db": 0.0,
+	},
+	&"park": {
+		"room_size": 0.19, "damping": 0.82, "wet": 0.06,
+		"predelay": 25.0, "tone_hz": 16400.0, "air_db": -1.0,
+	},
 }
 
 # 关卡 → 空间。和 main.gd 的 _level_id 对齐。

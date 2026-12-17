@@ -35,6 +35,7 @@ class_name SilentVehicle
 const ENGINE_VOLUME_DB := -7.0
 const HOLD_VOLUME_DB := -11.0
 const HOLD_PITCH_SCALE := 0.82
+const LoopPlayback := preload("res://scripts/audio/loop_playback.gd")
 
 var _u: float = 0.0
 var _length: float = 1.0
@@ -81,19 +82,22 @@ func _attach_engine_sound() -> void:
 		return
 	AudioBus.build()
 	var path := "res://assets/audio/vehicle_%s.wav" % kind
-	if not ResourceLoader.exists(path):
+	var loop := LoopPlayback.load_wave(path)
+	if loop == null:
 		return
 	var p := AudioStreamPlayer3D.new()
 	p.name = "EngineLoop"
-	p.stream = load(path)
+	p.stream = loop
 	p.bus = AudioBus.BUS_WORLD
+	p.set_meta("orientation_hint", "发动机的低鸣")
 	p.unit_size = 8.0
 	p.max_distance = 55.0
 	p.volume_db = ENGINE_VOLUME_DB
 	# 车头方向的声音稍强：这是"从哪边来"最直接的线索
 	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
 	add_child(p)
-	p.play()
+	# 不让多辆车在同一个采样点一起响，保留各自的远近和方向。
+	p.play(start_phase * loop.get_length() * 0.9)
 
 func _build_visual() -> void:
 	var pts := PackedVector3Array()

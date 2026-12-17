@@ -6,7 +6,9 @@ const INTRO := {
 	"shopping": "今晚和姐姐做汤。去市场照单买菜，带回家。G 换清单，右键打开。",
 	"saturday": "姐姐说她洗碗。我要买菜、办登记，再回家。右前方是资料袋，按 F 回想。",
 	"delivery": "把饭盒送到巷子另一头。老周家的架子就在东口扶栏旁。",
+	"sunday": "顺着凸条进物业厅，七楼婆婆给我留了座。",
 }
+const SundayMeal := preload("res://scripts/community/sunday_meal.gd")
 const Layout := preload("res://scripts/community/neighborhood_layout.gd")
 const Seat := preload("res://scripts/props/rest_seat.gd")
 const Sound := preload("res://scripts/audio/neighborhood_audio.gd")
@@ -50,6 +52,7 @@ var _asked := {}
 var _directions := {}
 var _trip_meters := 0.0
 var _last_step := Vector3.ZERO
+var _meal: SundayMeal
 
 func _init(id := 14) -> void:
 	level_id = id
@@ -267,6 +270,12 @@ func _marker(id: String, hint: String, callback: Callable) -> void:
 				TlaEvents.tactile_feedback.emit("对上了，摸到的是%s。" % row.label))
 
 func _build_task() -> void:
+	if errand == "sunday":
+		_meal = SundayMeal.new()
+		add_child(_meal)
+		_meal.setup(self, points, TlaProgress.meal_seat)
+		_marker("property_sign", "摸读物业门牌", _meal.read_notice)
+		return
 	if errand == "delivery":
 		_marker("lunch_drop", "放好老周的饭盒", _deliver_lunch)
 		_marker("works_notice", "摸读施工告示", _read_works_notice)
@@ -316,12 +325,12 @@ func _needs_food() -> bool:
 func _doorstep() -> void:
 	if not _needs_food():
 		answer("从楼门出来，沿凸条走。转角处沿直路到带按钮的缓坡。")
-	elif _wrong_goods:
-		answer("这袋是干货。拿回市场的鲜菜摊就能换。")
 	elif _checkout_item == null:
 		answer("沿门外盲道到内院，往南过街就是市场。买好菜再回这块牌子前。")
 	elif _checkout_item.place == LifeItem.Place.ON_TABLE:
 		answer("袋子还放在市场的暂放台。得回去拿。")
+	elif _wrong_goods:
+		answer("这袋是干货。拿回市场的鲜菜摊就能换。")
 	elif errand == "saturday" and appointment_outcome.is_empty():
 		answer("晚饭有着落了。还得去健康中心办登记。" if _took_document else "出门前，还得回屋拿资料袋。")
 	else:
@@ -336,7 +345,8 @@ func _market_entrance() -> void:
 
 func _dry_goods() -> void:
 	if _checkout_item != null:
-		answer("摊主：你手上那袋不用换，在家做汤正合适。" if not _wrong_goods else "摊主：拿到鲜菜摊就能换。")
+		answer("摊主：你的袋子放在暂放台上了。" if _checkout_item.place == LifeItem.Place.ON_TABLE
+			else ("摊主：拿到鲜菜摊就能换。" if _wrong_goods else "摊主：你那袋不用换，做汤正合适。"))
 		return
 	_checkout_item = LifeItem.new(&"dried", "豆干和笋干", "薄片和一把干笋。")
 	_checkout_item.take()
@@ -437,11 +447,11 @@ func _move_groceries() -> void:
 	elif _checkout_item.place == LifeItem.Place.CARRIED:
 		_checkout_item.set_down()
 		perception.player.set_shopping_bag(false)
-		answer("把买好的豆腐和叶菜放在台面上了。")
+		answer("把%s放在暂放台上了。" % _checkout_item.identity)
 	else:
 		_checkout_item.take()
 		perception.player.set_shopping_bag(true)
-		answer("摸到原来那个袋口，把东西拿回来了。")
+		answer("摸到原来的袋口，取回了%s。" % _checkout_item.identity)
 
 func _collect_neighbor_parcel() -> void:
 	if _delivered_parcel:
@@ -476,6 +486,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
 
 func update_touch(player: FirstPersonPlayer) -> void:
+	if _meal != null:
+		_meal.feel(player)
+		return
 	var stall_label: String = points.get("market_stall", {}).get("label", "")
 	var target := _selected.get("object") as Node3D
 	var sensing := Input.is_action_pressed("trail") and target != null and target.name == stall_label
@@ -484,6 +497,8 @@ func update_touch(player: FirstPersonPlayer) -> void:
 	_market_texture_shown = sensing
 
 func information() -> String:
+	if _meal != null:
+		return _meal.recall()
 	var parcel := "\n顺手的纸袋可送到住宅区物业。" if _has_parcel else ""
 	if errand == "delivery":
 		return INTRO.delivery
@@ -504,6 +519,8 @@ func information() -> String:
 	return "沿走廊扶栏去登记台。" + timing + parcel
 
 func thought_text() -> String:
+	if _meal != null:
+		return _meal.thought()
 	if is_instance_valid(_checklist) and _checklist.visible:
 		return _checklist.remembered() if not _checklist.remembered().is_empty() else "摸一摸这两行盲文。"
 	if _needs_food() and (errand == "shopping" or not appointment_outcome.is_empty()):
@@ -523,6 +540,9 @@ func _build_people() -> void:
 			npc.body_entered.connect(_crowd_bump.bind(npc))
 
 func _ask_neighbor(route: Dictionary) -> void:
+	if route.id == "host" and _meal != null:
+		_meal.ask_host()
+		return
 	var line := String(route.dialogue)
 	if _asked.has(route.id):
 		line = String(route.get("follow_up", line))
@@ -614,6 +634,8 @@ func update_life(delta: float) -> void:
 		return
 	var at := Vector2(player.global_position.x, player.global_position.z)
 	_tick_trip(delta, at)
+	if _meal != null:
+		_meal.update(delta, active_region().id == "property_hall")
 	if not layout.data.is_empty() and not layout.on_road(player.global_position) and player.is_on_floor():
 		_safe_position = player.global_position
 	_tick_crossings(delta, at)

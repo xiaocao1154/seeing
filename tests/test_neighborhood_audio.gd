@@ -42,8 +42,8 @@ func _run() -> void:
 		return
 	_expect(market.global_position.is_equal_approx(Vector3(0.0, 1.3, 6.0)),
 		"市场区域按真实配置位置放置空间声源")
-	_expect(is_equal_approx(park.max_distance, 13.0) and park.bus == AudioBus.BUS_WORLD,
-		"公园采用独立距离与已有世界总线")
+	_expect(is_equal_approx(park.max_distance, 13.0) and park.bus == AudioBus.BUS_ZONES,
+		"公园采用独立距离与空间环境总线")
 	for source in [market, park]:
 		var wave := source.stream as AudioStreamWAV
 		_expect(wave != null and wave.loop_mode == AudioStreamWAV.LOOP_FORWARD
@@ -76,7 +76,7 @@ func _run() -> void:
 	get_tree().quit(0 if _failed == 0 else 1)
 
 func _run_live_audio(market: AudioStreamPlayer3D, park: AudioStreamPlayer3D) -> void:
-	var world := AudioServer.get_bus_index(AudioBus.BUS_WORLD)
+	var world := AudioServer.get_bus_index(AudioBus.BUS_ZONES)
 	_expect(market.playing and AudioServer.get_bus_peak_volume_left_db(world, 0) > -65.0,
 		"真实 Windows 混音有近处市场声")
 	var reverb_bus := AudioServer.get_bus_index(AudioBus.BUS_VERB)
@@ -96,7 +96,7 @@ func _run_live_audio(market: AudioStreamPlayer3D, park: AudioStreamPlayer3D) -> 
 		"同一空间音源可被原有 Q 键选中")
 	Input.action_release("listen")
 	await get_tree().create_timer(0.14).timeout
-	_expect(market.bus == AudioBus.BUS_WORLD, "退出 Q 后正常回到原世界总线")
+	_expect(market.bus == AudioBus.BUS_ZONES, "退出 Q 后正常回到原环境总线")
 	market.play(market.stream.get_length() - 0.12)
 	await get_tree().create_timer(0.42).timeout
 	_expect(market.playing and market.get_playback_position() < 1.0, "混音真实播放回到循环起点")

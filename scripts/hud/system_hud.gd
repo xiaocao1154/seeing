@@ -47,6 +47,7 @@ var street_mode: bool = false
 var show_goal_banner := true
 
 func _ready() -> void:
+	add_to_group("system_hud")
 	if not street_mode:
 		_load_messages()
 	_build_reticle()
@@ -478,8 +479,7 @@ func notes_open() -> bool:
 	return _notes_layer != null and _notes_layer.visible
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo \
-			and event.keycode == KEY_TAB:
+	if event.is_action_pressed("notes"):
 		_toggle_notes()
 		get_viewport().set_input_as_handled()
 

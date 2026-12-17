@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="THE LAST AXIOM - Phase 1"
-config/version="5.0-preview.1"
+config/version="5.0-rc.1"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 

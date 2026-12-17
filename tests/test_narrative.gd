@@ -115,8 +115,8 @@ func _check_displayed_lines() -> void:
 		_ok("所有会显示的行无旧设定词（扫描 %d 个文件）" % SCAN_FILES.size())
 
 func _check_notes() -> void:
-	if TlaNotes.NOTES.size() != 10:
-		_fail("「我的记录」应为 10 条，实际 %d" % TlaNotes.NOTES.size())
+	if TlaNotes.NOTES.size() != 13 or TlaNotes.LEVELS_FOR_NOTES != [1,2,3,4,5,6,7,8,9,10,17,19,20]:
+		_fail("十条旧记录及三条社区记录的关卡对应有误，实际 %d 条" % TlaNotes.NOTES.size())
 		return
 	for n in TlaNotes.NOTES:
 		var title := String(n["title"])
@@ -129,7 +129,7 @@ func _check_notes() -> void:
 		if not bad:
 			continue
 		return
-	_ok("「我的记录」10 条，无旧设定词")
+	_ok("「我的记录」13 条，无旧设定词")
 
 func _check_goals() -> void:
 	var script: GDScript = load("res://scripts/main.gd")
@@ -138,12 +138,12 @@ func _check_goals() -> void:
 		_fail("main.gd 里找不到 GOALS 常量")
 		return
 	var goals: Dictionary = consts["GOALS"]
-	var need: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 100, 101, 102]
+	var need: Array[int] = TlaProgress.playable_levels()
 	for id in need:
 		if not goals.has(id):
 			_fail("关卡 %d 没有当前目标文案" % id)
 			return
-	_ok("16 个关卡都有当前目标文案")
+	_ok("%d 个可选关卡都有当前目标文案" % need.size())
 
 	# 第三幕返程三句的数据形状：每项必须是 [文本, 秒数]。
 	# 形状错了会在 2-5 通关那一刻才炸，那时没人看得到报错——所以在这里挡。

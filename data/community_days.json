@@ -1,13 +1,26 @@
 {
   "days": {
     "ordinary": {"label":"普通日","works":false,"shop":"open","guide":true,"task":"clinic"},
-    "market": {"label":"赶集日","works":false,"shop":"open","guide":true,"task":"shopping","layers":["fair"]},
+    "market": {"label":"赶集日","works":false,"shop":"open","guide":true,"task":"shopping","layers":["fair"],"hidden_points":["home_note","clinic_desk"]},
     "works": {"label":"施工日","works":true,"shop":"open","guide":true,"task":"clinic"},
     "saturday": {"label":"忙碌的星期六","works":true,"shop":"open","guide":true,"task":"saturday","layers":["fair"]},
-    "before": {"label":"同一条路 · 修整前","works":true,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery"]},
-    "after": {"label":"同一条路 · 修整后","works":false,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery","accessible"]}
+    "before": {"label":"同一条路 · 修整前","works":true,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery"],"active_points":["lunch_drop","works_notice"]},
+    "after": {"label":"同一条路 · 修整后","works":false,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery","accessible"],"active_points":["lunch_drop"]},
+    "sunday": {"label":"星期天 · 留个座","works":false,"shop":"closed","guide":false,"task":"sunday","spawn":[37,29.5],"facing":180,"layers":["accessible","meal"],"active_points":["property_sign","tea_window","tea_books"]}
   },
   "layers": {
+    "meal": {
+      "points":[
+        {"id":"tea_window","label":"靠窗的长桌","position":[41,39],"size":[1.15,0.86,2.15]},
+        {"id":"tea_books","label":"书架旁的长桌","position":[33,39],"size":[1.15,0.86,2.15]}
+      ],
+      "landmarks":[
+        {"id":"reading_shelf","label":"旧杂志的木书架","position":[30.9,39],"size":[0.6,1.48,3.6],"material":"wood","region":"property_hall"},
+        {"id":"window_sill","label":"窗台下的暖气片","position":[44.85,39],"size":[0.55,0.82,3.6],"material":"metal","region":"property_hall"}
+      ],
+      "tactile_paths":[{"id":"tea_cross","width":0.62,"points":[[34.35,39],[39.65,39]]}],
+      "npcs":[{"id":"host","label":"摆碗筷的志愿者","role":"busy","region":"property_hall","from":[38.45,35.8],"to":[40.45,35.8],"speed":0.42,"phase":0.1,"knowledge":"刚和七楼的婆婆摆好餐桌","dialogue":"今天桌子换了位置，我带你认一下。"}]
+    },
     "fair": {
       "noise":{"market_walk":0.85,"market_hall":1.0},
       "props":[

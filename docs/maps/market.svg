@@ -59,6 +59,19 @@
 <circle cx="825.77" cy="366.92" r="82.94" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
 <circle cx="759.42" cy="550.03" r="108.46" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
 <circle cx="365.77" cy="311.42" r="44.66" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="159.70" cy="186.37" r="76.56" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="660.53" cy="250.17" r="89.32" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="609.49" cy="661.68" r="76.56" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="306.44" cy="365.01" r="76.56" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="816.84" cy="208.70" r="63.80" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="242.64" cy="253.36" r="191.40" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="689.24" cy="278.88" r="178.64" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="689.24" cy="674.44" r="178.64" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="459.56" cy="253.36" r="204.16" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="459.56" cy="687.20" r="204.16" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="229.88" cy="470.28" r="204.16" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="714.76" cy="470.28" r="204.16" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
+<circle cx="459.56" cy="470.28" r="127.60" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
 <circle cx="185.22" cy="562.79" r="82.94" fill="#729da2" fill-opacity=".08" stroke="#537b87" stroke-width="1.25" stroke-dasharray="5 5" opacity=".76"/>
 <rect x="421.28" y="254.00" width="76.56" height="24.24" fill="#b2bfc0" stroke="#344f53" stroke-width=".7"/>
 <polyline points="427.66,255.59 427.66,276.65" fill="none" stroke="#edf0df" stroke-width="2.4"/>
@@ -125,10 +138,8 @@
 <polyline points="555.26,665.51 555.26,683.37" fill="none" stroke="#f6f2e8" stroke-width="4.2"/>
 <polyline points="663.72,647.64 663.72,662.96" fill="none" stroke="#f6f2e8" stroke-width="4.2"/>
 <rect x="721.14" y="636.16" width="114.84" height="95.70" fill="#9faaa9" stroke="#34474e" stroke-width="2.4"/>
-<polyline points="166.08,195.94 166.08,189.56 220.95,189.56 249.02,189.56 249.02,266.12 408.52,266.12 510.60,266.12 561.64,266.12 561.64,253.36 679.03,253.36" fill="none" stroke="#a74c30" stroke-width="6" stroke-dasharray="5 7" opacity=".8"/>
-<polyline points="249.02,266.12 229.88,266.12 229.88,419.24 229.88,521.32 229.88,546.84 344.72,546.84 344.72,674.44 408.52,674.44 510.60,674.44 536.12,674.44 536.12,559.60 708.38,559.60 708.38,521.32 708.38,419.24 708.38,374.58 561.64,374.58 561.64,253.36 679.03,253.36" fill="none" stroke="#42658b" stroke-width="6" stroke-dasharray="5 7" opacity=".8"/>
-<polyline points="300.06,301.21 300.06,266.12 357.48,266.12 357.48,301.21 383.00,301.21 383.00,266.12" fill="none" stroke="#74538a" stroke-width="5" stroke-dasharray="7 4"/>
-<polyline points="" fill="none" stroke="#b56337" stroke-width="2" stroke-dasharray="2 4"/>
+<polyline points="166.08,189.56 249.02,189.56 249.02,266.12 249.02,266.12 229.88,266.12 229.88,629.78 229.88,668.06 217.12,668.06" fill="none" stroke="#a74c30" stroke-width="6" stroke-dasharray="5 7" opacity=".8"/>
+<polyline points="229.88,546.84 102.28,546.84 102.28,661.68 178.84,661.68 178.84,674.44 217.12,674.44 217.12,668.06" fill="none" stroke="#42658b" stroke-width="6" stroke-dasharray="5 7" opacity=".8"/>
 <rect x="303.25" y="284.94" width="51.04" height="1.59" fill="#596367"/>
 <rect x="303.25" y="315.88" width="51.04" height="1.59" fill="#596367"/>
 <rect x="240.41" y="602.54" width="13.40" height="2.17" fill="#94393d" stroke="#94393d"/>
@@ -185,6 +196,16 @@
 <rect x="826.20" y="404.42" width="6.80" height="5.40" rx="1" fill="#506964"/>
 <rect x="175.44" y="563.28" width="6.80" height="5.40" rx="1" fill="#506964"/>
 <rect x="258.38" y="563.28" width="6.80" height="5.40" rx="1" fill="#506964"/>
+<path d="M 143.75 215.23 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<path d="M 187.13 145.69 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<path d="M 644.58 220.65 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<path d="M 663.72 220.65 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<path d="M 727.20 251.27 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<path d="M 300.06 378.24 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<path d="M 582.06 616.85 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<path d="M 649.68 687.67 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<path d="M 825.77 220.65 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<path d="M 111.53 632.16 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
 <path d="M 242.64 207.25 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
 <path d="M 204.36 199.28 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
 <path d="M 631.82 261.48 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
@@ -197,44 +218,40 @@
 <path d="M 293.04 293.38 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
 <path d="M 365.77 307.42 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
 <path d="M 546.33 232.77 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
-<circle cx="174.69" cy="198.17" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="174.69" y="201.17" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">01</text>
 <circle cx="583.65" cy="263.25" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="583.65" y="266.25" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">02</text>
-<circle cx="689.24" cy="253.36" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="689.24" y="256.36" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">03</text>
+<text x="583.65" y="266.25" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">01</text>
 <circle cx="218.72" cy="582.25" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="218.72" y="585.25" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">04</text>
+<text x="218.72" y="585.25" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">02</text>
 <circle cx="204.36" cy="655.30" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="204.36" y="658.30" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">05</text>
+<text x="204.36" y="658.30" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">03</text>
 <circle cx="197.98" cy="693.58" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="197.98" y="696.58" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">06</text>
+<text x="197.98" y="696.58" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">04</text>
 <circle cx="551.94" cy="683.24" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="551.94" y="686.24" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">07</text>
+<text x="551.94" y="686.24" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">05</text>
 <circle cx="631.82" cy="674.44" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="631.82" y="677.44" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">08</text>
+<text x="631.82" y="677.44" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">06</text>
 <circle cx="759.42" cy="381.73" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="759.42" y="384.73" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">09</text>
+<text x="759.42" y="384.73" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">07</text>
 <circle cx="823.22" cy="380.96" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="823.22" y="383.96" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">10</text>
+<text x="823.22" y="383.96" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">08</text>
 <circle cx="744.75" cy="550.67" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="744.75" y="553.67" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">11</text>
+<text x="744.75" y="553.67" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">09</text>
 <circle cx="781.56" cy="216.99" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="781.56" y="219.99" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">12</text>
+<text x="781.56" y="219.99" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">10</text>
 <circle cx="309.76" cy="325.45" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="309.76" y="328.45" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">13</text>
+<text x="309.76" y="328.45" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">11</text>
 <circle cx="235.62" cy="196.90" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="235.62" y="199.90" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">14</text>
+<text x="235.62" y="199.90" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">12</text>
 <circle cx="518.58" cy="274.10" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="518.58" y="277.10" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">15</text>
+<text x="518.58" y="277.10" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">13</text>
 <circle cx="666.91" cy="664.55" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="666.91" y="667.55" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">16</text>
+<text x="666.91" y="667.55" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">14</text>
 <circle cx="125.25" cy="671.89" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="125.25" y="674.89" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">17</text>
+<text x="125.25" y="674.89" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">15</text>
 <circle cx="274.54" cy="541.99" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="274.54" y="544.99" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">18</text>
+<text x="274.54" y="544.99" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">16</text>
 <circle cx="189.05" cy="646.37" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="189.05" y="649.37" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">19</text>
+<text x="189.05" y="649.37" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">17</text>
 <circle cx="166.08" cy="195.94" r="5.60" fill="#bc6041" stroke="white" stroke-width="1.5"/>
 <text x="116.95" y="169.78" font-size="13" text-anchor="start" font-weight="700" fill="#1b2832">住宅一楼</text>
 <text x="287.30" y="164.04" font-size="16" text-anchor="start" font-weight="700" fill="#1b2832">小区内院</text>
@@ -273,9 +290,9 @@
 <path d="M1195,29 l-7,22 7,-5 7,5z" fill="#243a42"/>
 <text x="914.00" y="137.00" font-size="24" text-anchor="start" font-weight="700" fill="#1b2832">场景与可达性</text>
 <polyline points="914.00,165.00 958.00,165.00" fill="none" stroke="#a74c30" stroke-width="3" stroke-dasharray="5 6"/>
-<text x="971.00" y="169.00" font-size="15" text-anchor="start" font-weight="400" fill="#475b62">主线路径</text>
+<text x="971.00" y="169.00" font-size="15" text-anchor="start" font-weight="400" fill="#475b62">任务路径</text>
 <polyline points="914.00,190.00 958.00,190.00" fill="none" stroke="#42658b" stroke-width="3" stroke-dasharray="5 6"/>
-<text x="971.00" y="194.00" font-size="15" text-anchor="start" font-weight="400" fill="#475b62">绕行路线</text>
+<text x="971.00" y="194.00" font-size="15" text-anchor="start" font-weight="400" fill="#475b62">分岔或绕行</text>
 <polyline points="914.00,215.00 958.00,215.00" fill="none" stroke="#ad8236" stroke-width="3" stroke-dasharray=""/>
 <text x="971.00" y="219.00" font-size="15" text-anchor="start" font-weight="400" fill="#475b62">连续盲道</text>
 <polyline points="914.00,240.00 958.00,240.00" fill="none" stroke="#39745e" stroke-width="3" stroke-dasharray="4 3"/>
@@ -288,47 +305,43 @@
 <text x="914.00" y="345.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">浅灰：可进建筑　深灰：不可进</text>
 <text x="914.00" y="368.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">棕色封栏　紫色绕行　红色高障碍</text>
 <text x="914.00" y="409.00" font-size="23" text-anchor="start" font-weight="700" fill="#1b2832">交互与设施</text>
-<text x="914.00" y="438.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">01  门边的资料袋</text>
-<text x="1210.00" y="438.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(17.35, 13.35)</text>
-<text x="914.00" y="457.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">02  健康中心门牌</text>
-<text x="1210.00" y="457.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(81.45, 23.55)</text>
-<text x="914.00" y="476.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">03  健康中心登记前台</text>
-<text x="1210.00" y="476.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(98, 22)</text>
-<text x="914.00" y="495.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">04  市场入口门牌</text>
-<text x="1210.00" y="495.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(24.25, 73.55)</text>
-<text x="914.00" y="514.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">05  询价与代取摊</text>
-<text x="1210.00" y="514.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(22, 85)</text>
-<text x="914.00" y="533.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">06  市场暂放台</text>
-<text x="1210.00" y="533.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(21, 91)</text>
-<text x="914.00" y="552.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">07  杂货店门牌</text>
-<text x="1210.00" y="552.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(76.48, 89.38)</text>
-<text x="914.00" y="571.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">08  杂货店收银台</text>
-<text x="1210.00" y="571.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(89, 88)</text>
-<text x="914.00" y="590.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">09  公园步道牌</text>
-<text x="1210.00" y="590.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(109, 42.12)</text>
-<text x="914.00" y="609.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">10  公园长椅</text>
-<text x="1210.00" y="609.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(119, 42)</text>
-<text x="914.00" y="628.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">11  公交站牌</text>
-<text x="1210.00" y="628.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(106.7, 68.6)</text>
-<text x="914.00" y="647.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">12  公共设施门牌</text>
-<text x="1210.00" y="647.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(112.47, 16.3)</text>
-<text x="914.00" y="666.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">13  物业门牌</text>
-<text x="1210.00" y="666.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(38.52, 33.3)</text>
-<text x="914.00" y="685.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">14  住户楼出口凸字牌</text>
-<text x="1210.00" y="685.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(26.9, 13.15)</text>
-<text x="914.00" y="704.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">15  北横道东侧街边牌</text>
-<text x="1210.00" y="704.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(71.25, 25.25)</text>
-<text x="914.00" y="723.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">16  杂货店侧门门牌</text>
-<text x="1210.00" y="723.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(94.5, 86.45)</text>
-<text x="914.00" y="742.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">17  市场西侧入口牌</text>
-<text x="1210.00" y="742.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(9.6, 87.6)</text>
-<text x="914.00" y="761.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">18  市场外街的小摊</text>
-<text x="1210.00" y="761.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(33, 67.24)</text>
-<text x="914.00" y="780.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">19  赶集日的干货摊</text>
-<text x="1210.00" y="780.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(19.6, 83.6)</text>
+<text x="914.00" y="433.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">01  健康中心门牌</text>
+<text x="1210.00" y="433.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(81.45, 23.55)</text>
+<text x="914.00" y="452.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">02  市场入口门牌</text>
+<text x="1210.00" y="452.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(24.25, 73.55)</text>
+<text x="914.00" y="471.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">03  市场鲜菜摊</text>
+<text x="1210.00" y="471.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(22, 85)</text>
+<text x="914.00" y="490.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">04  市场暂放台</text>
+<text x="1210.00" y="490.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(21, 91)</text>
+<text x="914.00" y="509.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">05  杂货店门牌</text>
+<text x="1210.00" y="509.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(76.48, 89.38)</text>
+<text x="914.00" y="528.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">06  杂货店收银台</text>
+<text x="1210.00" y="528.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(89, 88)</text>
+<text x="914.00" y="547.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">07  公园步道牌</text>
+<text x="1210.00" y="547.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(109, 42.12)</text>
+<text x="914.00" y="566.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">08  公园长椅</text>
+<text x="1210.00" y="566.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(119, 42)</text>
+<text x="914.00" y="585.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">09  公交站牌</text>
+<text x="1210.00" y="585.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(106.7, 68.6)</text>
+<text x="914.00" y="604.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">10  公共设施门牌</text>
+<text x="1210.00" y="604.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(112.47, 16.3)</text>
+<text x="914.00" y="623.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">11  物业门牌</text>
+<text x="1210.00" y="623.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(38.52, 33.3)</text>
+<text x="914.00" y="642.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">12  住户楼出口凸字牌</text>
+<text x="1210.00" y="642.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(26.9, 13.15)</text>
+<text x="914.00" y="661.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">13  北横道东侧街边牌</text>
+<text x="1210.00" y="661.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(71.25, 25.25)</text>
+<text x="914.00" y="680.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">14  杂货店侧门门牌</text>
+<text x="1210.00" y="680.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(94.5, 86.45)</text>
+<text x="914.00" y="699.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">15  市场西侧入口牌</text>
+<text x="1210.00" y="699.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(9.6, 87.6)</text>
+<text x="914.00" y="718.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">16  市场外街的小摊</text>
+<text x="1210.00" y="718.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(33, 67.24)</text>
+<text x="914.00" y="737.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">17  赶集日的干货摊</text>
+<text x="1210.00" y="737.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(19.6, 83.6)</text>
 <text x="914.00" y="844.00" font-size="14" text-anchor="start" font-weight="700" fill="#1b2832">环境声强参考（0 静 · 1 最嘈杂）</text>
 <text x="914.00" y="866.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">住宅 .13　公园 .16　健康中心 .19</text>
-<text x="914.00" y="888.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">公交 .60　主街 .76　市场 .91</text>
+<text x="914.00" y="888.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">公交 .60　主街 .76　市场 1.00</text>
 <polyline points="64.00,870.00 166.08,870.00" fill="none" stroke="#263e43" stroke-width="2.4"/>
 <polyline points="64.00,866.00 64.00,874.00" fill="none" stroke="#263e43" stroke-width="1.6"/>
 <text x="64.00" y="891.00" font-size="12" text-anchor="middle" font-weight="400" fill="#475b62">0</text>
@@ -337,5 +350,5 @@
 <polyline points="166.08,866.00 166.08,874.00" fill="none" stroke="#263e43" stroke-width="1.6"/>
 <text x="166.08" y="891.00" font-size="12" text-anchor="middle" font-weight="400" fill="#475b62">16 m</text>
 <text x="229.00" y="875.00" font-size="15" text-anchor="start" font-weight="400" fill="#475b62">每格 8 m · X 向东 · Z 向南 · 128 × 112 m</text>
-<text x="914.00" y="903.00" font-size="13" text-anchor="start" font-weight="400" fill="#475b62">来源　tla/data/v4_neighborhood.json</text>
+<text x="914.00" y="910.00" font-size="12" text-anchor="start" font-weight="400" fill="#475b62">v4_neighborhood.json + community_days.json</text>
 </svg>

@@ -63,7 +63,7 @@ func close() -> void:
 	_is_open = false
 	visible = false
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if TlaInput.touch_enabled() else Input.MOUSE_MODE_CAPTURED
 
 func _build() -> void:
 	_root = Control.new()

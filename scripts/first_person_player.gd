@@ -66,7 +66,8 @@ func _ready() -> void:
 	ears.make_current()
 	TlaEvents.impact_hit.connect(react_camera_impact)
 	var cfg: TlaPerceptionConfig = TlaConfig.perception
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	TlaInput.touch_mode_changed.connect(_set_pointer_mode)
+	_set_pointer_mode(TlaInput.touch_enabled())
 	strike_ray.enabled = true
 	strike_ray.target_position = Vector3(0.0, 0.0, -cfg.strike_ray_length)
 	ground_ray.enabled = true
@@ -143,7 +144,11 @@ func _input(event: InputEvent) -> void:
 
 	# ESC 交给 PauseMenu（CanvasLayer，PROCESS_MODE_ALWAYS）。
 	# 这里如果还抢 _input，暂停菜单永远收不到——因为 _input 先于 _unhandled_input。
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
+	# 浏览器在第一次触摸时可能同时补发一次鼠标点击。触控层已把动作发来，
+	# 忽略这份鼠标事件，避免滑动转头变成敲杖，也不要向手机请求锁定指针。
+	if TlaInput.touch_enabled() and event is InputEventMouse:
+		return
+	if not TlaInput.touch_enabled() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 		# 鼠标没捕获时，点一下画面就收回来。比只能按 ESC 直观得多。
 		if event is InputEventMouseButton and event.pressed:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -155,15 +160,7 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseMotion:
-		var cfg: TlaPerceptionConfig = TlaConfig.perception
-		var yaw_step: float = -event.relative.x * cfg.mouse_sensitivity
-		var previous_pitch := _pitch
-		rotate_y(yaw_step)
-		_pitch = clampf(_pitch - event.relative.y * cfg.mouse_sensitivity, -1.35, 1.35)
-		head_camera.rotation.x = _pitch
-		if not TlaProgress.stable_camera:
-			_look_lag.x = clampf(_look_lag.x - yaw_step * 0.25, -0.026, 0.026)
-			_look_lag.y = clampf(_look_lag.y - (_pitch - previous_pitch) * 0.25, -0.018, 0.018)
+		look_by(event.relative)
 		return
 
 	if _checklist_selected or Input.is_action_pressed("sweep"):
@@ -172,6 +169,23 @@ func _input(event: InputEvent) -> void:
 		_try_strike(false)
 	elif event.is_action_pressed("heavy_tap"):
 		_try_strike(true)
+
+# 鼠标与触屏共用灵敏度、俯仰限制和舒适镜头，声音朝向仍跟着真实头部。
+func look_by(relative: Vector2) -> void:
+	if get_tree().paused or not is_processing_input() or checklist_open():
+		return
+	var sensitivity := TlaConfig.perception.mouse_sensitivity
+	var yaw_step := -relative.x * sensitivity
+	var previous_pitch := _pitch
+	rotate_y(yaw_step)
+	_pitch = clampf(_pitch - relative.y * sensitivity, -1.35, 1.35)
+	head_camera.rotation.x = _pitch
+	if not TlaProgress.stable_camera:
+		_look_lag.x = clampf(_look_lag.x - yaw_step * 0.25, -0.026, 0.026)
+		_look_lag.y = clampf(_look_lag.y - (_pitch - previous_pitch) * 0.25, -0.018, 0.018)
+
+func has_shopping_bag() -> bool:
+	return _has_bag
 
 func bag_in_hand() -> bool:
 	return _has_bag and not bag_stowed
@@ -211,7 +225,7 @@ func _handle_checklist_input(event: InputEvent) -> bool:
 		_checklist_selected = not _checklist_selected
 		probe.visible = not _checklist_selected
 		if _checklist_selected:
-			TlaEvents.system_message.emit("拿出清单。按右键打开。", 5)
+			TlaEvents.system_message.emit("摸一摸这两行凸点。" if TlaInput.touch_enabled() else "拿出清单。按右键打开。", 5)
 		else:
 			checklist.close_card()
 			TlaEvents.system_message.emit("换回盲杖。", 5)
@@ -229,6 +243,13 @@ func _handle_checklist_input(event: InputEvent) -> bool:
 func checklist_open() -> bool:
 	return is_instance_valid(checklist) and checklist.visible
 
+func checklist_selected() -> bool:
+	return _checklist_selected
+
+func _set_pointer_mode(touch: bool) -> void:
+	if not get_tree().paused:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if touch else Input.MOUSE_MODE_CAPTURED
+
 func _toggle_mouse_capture() -> void:
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -243,7 +264,7 @@ func _toggle_mouse_capture() -> void:
 # 这时候把鼠标捕获了，菜单就再也点不动了——比"鼠标不灵"更糟。
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
-		if get_tree() == null or get_tree().paused:
+		if get_tree() == null or get_tree().paused or TlaInput.touch_enabled():
 			return
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -318,6 +339,9 @@ func _physics_process(delta: float) -> void:
 		speed *= condition.movement_scale()
 
 	var wish := (right * input_vec.x + forward * (-input_vec.y)).normalized() * speed
+	# 摇杆轻推时可以小步接近门牌，键盘满幅移动速度不变。
+	if TlaInput.touch_enabled():
+		wish *= input_vec.length()
 	var rate := cfg.move_acceleration if input_vec.length() > 0.0 else cfg.move_friction
 	if _shove.length_squared() > 0.0004:
 		wish += _shove

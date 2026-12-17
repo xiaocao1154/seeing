@@ -95,7 +95,8 @@ func _background_at(at: Vector3) -> void:
 	var local := AudioStreamPlayer3D.new()
 	var market_file := "res://assets/audio/ambience.wav"
 	local.stream = load(market_file) as AudioStream if ResourceLoader.exists(market_file, "AudioStream") else MARKET_LOOP
-	local.bus = AudioBus.BUS_WORLD
+	local.bus = AudioBus.BUS_ZONES
+	local.set_meta("orientation_hint", "摊位旁的交谈声")
 	local.unit_size = 4.5
 	local.max_distance = 16.0
 	local.volume_db = -24.0

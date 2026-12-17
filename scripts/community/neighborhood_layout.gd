@@ -3,7 +3,7 @@ class_name NeighborhoodLayout
 
 const FILE := "res://data/v4_neighborhood.json"
 const DAYS := "res://data/community_days.json"
-const DAY_KEYS := {14:"ordinary", 15:"market", 16:"works", 17:"saturday", 18:"before", 19:"after"}
+const DAY_KEYS := {14:"ordinary", 15:"market", 16:"works", 17:"saturday", 18:"before", 19:"after", 20:"sunday"}
 
 var data: Dictionary
 var day: Dictionary
@@ -32,6 +32,9 @@ func load_data(level_id := 14) -> bool:
 					data[group] = []
 				data[group].append_array(changes[group])
 	data["spawn"] = day.get("spawn", data["spawn"])
+	data["points"] = data["points"].filter(func(row: Dictionary) -> bool:
+		return not day.get("hidden_points", []).has(row.id) and (
+			not day.has("active_points") or day.active_points.has(row.id)))
 	if not day["works"]:
 		data["points"] = data["points"].filter(func(row): return row.id != "works_notice")
 	if not day["guide"]:

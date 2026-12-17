@@ -23,29 +23,38 @@ var _finger := Vector2.ZERO
 var _mouse_reading := false
 var _touch_index := -1
 var _card: Control
+var _hint: Label
 
 func _ready() -> void:
 	layer = 8
 	_card = Control.new()
 	add_child(_card)
-	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_card.offset_left = -PANEL_SIZE.x * 0.5
-	_card.offset_right = PANEL_SIZE.x * 0.5
-	_card.offset_top = -PANEL_SIZE.y - 112.0
-	_card.offset_bottom = -112.0
+	_card.size = PANEL_SIZE
+	_card.pivot_offset = PANEL_SIZE * 0.5
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.draw.connect(_draw_card)
-	var hint := Label.new()
-	hint.text = "左键按住滑过两行     右键收起"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.add_theme_font_override("font", TlaFont.cjk())
-	hint.add_theme_font_size_override("font_size", 16)
-	_card.add_child(hint)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hint.offset_top = 10.0
-	hint.offset_bottom = 36.0
+	_hint = Label.new()
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.add_theme_font_override("font", TlaFont.cjk())
+	_card.add_child(_hint)
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_hint.offset_top = 6.0
+	_hint.offset_bottom = 30.0
+	get_viewport().size_changed.connect(_layout)
+	TlaInput.touch_mode_changed.connect(_layout.unbind(1))
+	_layout()
 	hide()
+
+func _layout() -> void:
+	cancel_reading()
+	var touch := TlaInput.touch_enabled()
+	var view := get_viewport().get_visible_rect().size
+	var factor := minf(view.x * 0.56 / PANEL_SIZE.x, view.y * 0.42 / PANEL_SIZE.y) if touch else 1.0
+	_card.scale = Vector2.ONE * factor
+	_card.position = (view - PANEL_SIZE) * 0.5 if touch else Vector2((view.x - PANEL_SIZE.x) * 0.5, view.y - PANEL_SIZE.y - 112.0)
+	_hint.text = "从左往右，逐行摸读" if touch else "左键按住滑过两行     右键收起"
+	_hint.add_theme_font_size_override("font_size", 12 if touch else 16)
 
 func toggle_card() -> void:
 	if visible:
@@ -57,9 +66,12 @@ func toggle_card() -> void:
 	show()
 
 func close_card() -> void:
+	cancel_reading()
+	hide()
+
+func cancel_reading() -> void:
 	_mouse_reading = false
 	_touch_index = -1
-	hide()
 
 func handle_read_input(event: InputEvent) -> void:
 	if event.is_action("checklist_read"):
@@ -68,14 +80,14 @@ func handle_read_input(event: InputEvent) -> void:
 		if _mouse_reading and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 			_move_finger(_finger + event.relative)
 	elif event is InputEventScreenTouch:
-		if event.pressed and _touch_index < 0 and _card.get_global_rect().has_point(event.position):
+		if event.pressed and not event.canceled and _touch_index < 0 and _card.get_global_rect().has_point(event.position):
 			_touch_index = event.index
-			_finger = event.position - _card.global_position
+			_finger = _card.get_global_transform().affine_inverse() * event.position
 			_move_finger(_finger)
-		elif not event.pressed and event.index == _touch_index:
+		elif (not event.pressed or event.canceled) and event.index == _touch_index:
 			_touch_index = -1
 	elif event is InputEventScreenDrag and event.index == _touch_index:
-		_move_finger(event.position - _card.global_position)
+		_move_finger(_card.get_global_transform().affine_inverse() * event.position)
 
 func update_memory(delta: float) -> void:
 	for i in range(_memory_left.size()):
@@ -111,7 +123,8 @@ func _read_contact(at: Vector2) -> void:
 		if next == ROWS[row].size():
 			continue
 		var center := Vector2(START_X + CELL_STEP * next, FIRST_ROW_Y + ROW_STEP * row)
-		if absf(at.x - center.x) > 11.0 or absf(at.y - center.y) > 11.0:
+		var tolerance := 17.0 if _touch_index >= 0 else 11.0
+		if absf(at.x - center.x) > 11.0 or absf(at.y - center.y) > tolerance:
 			continue
 		_read_cells[row] += 1
 		if next == 0:

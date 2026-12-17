@@ -10,10 +10,9 @@ class_name AudioBus
 #
 # 总线拓扑：
 #
-#   Ambience ──┐
-#   SFX ───────┼──→ Reverb ──→ Master
-#   World ─────┘        ↑
-#                       └─ 早期反射由 predelay 造，尾巴由 room_size/damping 造
+#   Ambience（底噪）、Zones（定位环境声） ──┐
+#   SFX（手边）、World（行人、车、过街） ──┴──→ Reverb ──→ Master
+#   Music（主菜单） ─────────────────────────────────────→ Master
 #
 # SFX 和 World 都送进 Reverb，但 Reverb 的 dry 保持 1.0、wet 由空间档案控制。
 # 这样楼道里 wet=0.24（听得见墙），街上 wet=0.05（声音跑掉了）——
@@ -22,12 +21,15 @@ class_name AudioBus
 const BUS_SFX: StringName = &"SFX"
 const BUS_WORLD: StringName = &"World"
 const BUS_AMB: StringName = &"Ambience"
+const BUS_ZONES: StringName = &"Zones"
+const BUS_MUSIC: StringName = &"Music"
 const BUS_VERB: StringName = &"Reverb"
 
 static var _built: bool = false
 static var _reverb: AudioEffectReverb = null
 static var _tone: AudioEffectLowPassFilter = null
 static var _current: StringName = &""
+static var _transitioning := false
 
 # 建总线。幂等——重复调用只更新参数，不重复添加效果器。
 # 必须在任何 AudioStreamPlayer 播放之前调用，否则 player 会先绑到 Master 上。
@@ -41,6 +43,8 @@ static func build() -> void:
 	_make_bus(BUS_AMB, BUS_VERB)
 	_make_bus(BUS_SFX, BUS_VERB)
 	_make_bus(BUS_WORLD, BUS_VERB)
+	_make_bus(BUS_ZONES, BUS_VERB)
+	_make_bus(BUS_MUSIC, &"Master")
 
 	# Reverb 总线上挂两个效果器，顺序有意义：
 	# 先混响（把直达声扩散成空间），再低通（模拟空间的空气吸收）。
@@ -90,36 +94,54 @@ static func _make_bus(bus_name: StringName, send: StringName) -> int:
 		AudioServer.set_bus_send(idx, send)
 	return idx
 
-# 切换空间：一次调用改变整关的听感。
-# 只改参数不重建效果器——重建会瞬间吞掉正在播放的声音（展台上听得到"咔"一下）。
-static func apply_space(space_id: StringName) -> void:
+# 过门后又立刻折返时，从耳边正在听到的状态继续过渡。
+static func current_mix() -> Dictionary:
 	build()
-	if space_id == _current:
+	return {
+		"room_size":_reverb.room_size, "damping":_reverb.damping, "wet":_reverb.wet,
+		"predelay":_reverb.predelay_msec, "tone_hz":_tone.cutoff_hz,
+		"air_db":AudioServer.get_bus_volume_db(AudioServer.get_bus_index(BUS_VERB)),
+	}
+
+# 切换空间时不重建效果器，也不先把目标值写给混音线程再改回去。
+static func apply_space(space_id: StringName, previous := {}, blend := 1.0) -> void:
+	build()
+	if space_id == _current and not _transitioning and previous.is_empty():
 		return
 	_current = space_id
-	var p := AudioSpace.profile(space_id)
+	var target := AudioSpace.profile(space_id)
+	_transitioning = not previous.is_empty() and blend < 1.0
+	var origin: Dictionary = previous if _transitioning else target
 	var verb_idx := AudioServer.get_bus_index(BUS_VERB)
 	if verb_idx < 0:
 		return
+	_reverb.room_size = lerpf(origin.room_size, target.room_size, blend)
+	_reverb.damping = lerpf(origin.damping, target.damping, blend)
+	_reverb.wet = lerpf(origin.wet, target.wet, blend)
+	_reverb.predelay_msec = lerpf(origin.predelay, target.predelay, blend)
+	_tone.cutoff_hz = lerpf(origin.tone_hz, target.tone_hz, blend)
+	AudioServer.set_bus_volume_db(verb_idx, lerpf(origin.air_db, target.air_db, blend))
 
-	if _reverb != null:
-		_reverb.room_size = float(p["room_size"])
-		_reverb.damping = float(p["damping"])
-		_reverb.wet = float(p["wet"])
-		_reverb.predelay_msec = float(p["predelay"])
-	if _tone != null:
-		_tone.cutoff_hz = float(p["tone_hz"])
-	# 开放空间要整体暗一点：声音跑掉了，先没的是高频。
-	if _reverb != null:
-		AudioServer.set_bus_volume_db(verb_idx, float(p.get("air_db", 0.0)))
+# 让菜单、暂停设置和读档共用同一个入口。分组音量不会被混响变化覆盖。
+static func set_levels(master: float, music: float, ambience: float, cues: float) -> void:
+	build()
+	set_master_volume(master)
+	_set_level(BUS_MUSIC, music)
+	_set_level(BUS_AMB, ambience)
+	_set_level(BUS_ZONES, ambience)
+	_set_level(BUS_SFX, cues)
+	_set_level(BUS_WORLD, cues)
 
-# 给外部（设置菜单）用的主音量。用 linear 0..1。
 static func set_master_volume(linear: float) -> void:
-	var idx := AudioServer.get_bus_index(&"Master")
+	_set_level(&"Master", linear)
+
+static func _set_level(bus: StringName, linear: float) -> void:
+	var idx := AudioServer.get_bus_index(bus)
 	if idx < 0:
 		return
-	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(linear, 0.0001)))
-	AudioServer.set_bus_mute(idx, linear <= 0.001)
+	var level := clampf(linear, 0.0, 1.0)
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(level, 0.0001)))
+	AudioServer.set_bus_mute(idx, level <= 0.0)
 
 static func current_space() -> StringName:
 	return _current

@@ -1,8 +1,9 @@
 extends Node3D
 class_name NeighborhoodAudio
 
-# 区域音源按实际距离淡入淡出，集中复用原有世界音频总线和空间档案。
+# 区域音源按实际距离淡入淡出，与行人、车辆分组调音，复用同一套空间效果。
 const AUDIO_ROOT := "res://assets/audio/"
+const LoopPlayback := preload("res://scripts/audio/loop_playback.gd")
 const SILENT_DB := -72.0
 const MAX_OCCLUSION_DB := 9.0
 const FADE_DB_PER_SECOND := 90.0
@@ -12,24 +13,18 @@ const OCCLUSION_INTERVAL := 0.16
 
 var _street: StreetPerception
 var _sources: Dictionary = {}
-var _reverb: AudioEffectReverb
-var _tone: AudioEffectLowPassFilter
-var _space_bus := -1
 var _space: StringName = &""
 var _space_elapsed := SPACE_FADE_SECONDS
-var _mix_from: Array[float] = []
-var _mix_to: Array[float] = []
+var _mix_from := {}
 var _occlusion_left := 0.0
 var _playback_available := false
+var _ending := false
 
 func setup(street: StreetPerception, zones: Array) -> void:
 	_street = street
 	_playback_available = DisplayServer.get_name() != "headless"
 	AudioBus.build()
-	_space_bus = AudioServer.get_bus_index(AudioBus.BUS_VERB)
-	if _space_bus >= 0:
-		_reverb = AudioServer.get_bus_effect(_space_bus, 0) as AudioEffectReverb
-		_tone = AudioServer.get_bus_effect(_space_bus, 1) as AudioEffectLowPassFilter
+	TlaEvents.level_completed.connect(_fade_on_finish)
 	var streams: Dictionary = {}
 	for zone in zones:
 		var id := StringName(zone.get("id", ""))
@@ -48,7 +43,13 @@ func setup(street: StreetPerception, zones: Array) -> void:
 		var player := AudioStreamPlayer3D.new()
 		player.name = "NeighborhoodAudio_" + String(id).validate_node_name()
 		player.stream = stream
-		player.bus = AudioBus.BUS_WORLD
+		player.bus = AudioBus.BUS_ZONES
+		if path.get_file() == "ambience.wav":
+			player.set_meta("ambient_bed", true)
+		elif path.get_file() == "market_murmur.wav":
+			player.set_meta("orientation_hint", "附近几个人说话的声音")
+		if zone.has("hint"):
+			player.set_meta("orientation_hint", zone["hint"])
 		player.max_distance = maxf(2.5, float(zone.get("range", 16.0)))
 		player.unit_size = maxf(2.0, player.max_distance * 0.25)
 		player.volume_db = SILENT_DB
@@ -59,12 +60,17 @@ func setup(street: StreetPerception, zones: Array) -> void:
 			"player": player,
 			"db": clampf(float(zone.get("db", -30.0)), -55.0, -10.0),
 			"occluded": false,
+			"range_sq": player.max_distance * player.max_distance,
+			# 不同位置同一份录音错开起点，避免两边同时传来完全相同的一句话。
+			"phase": (String(id).hash() % 997) / 997.0 * stream.get_length() * 0.98,
 		}
 
 func update_listener(region: Dictionary, elapsed: float) -> void:
-	if not is_instance_valid(_street) or not is_instance_valid(_street.player):
+	if _ending or not is_instance_valid(_street) or not is_instance_valid(_street.player):
 		return
-	var space := StringName(region.get("space", "street"))
+	var space := StringName(region.get("id", ""))
+	if not AudioSpace.PROFILES.has(space):
+		space = StringName(region.get("space", "street"))
 	if not AudioSpace.PROFILES.has(space):
 		space = &"street"
 	_update_space(space, elapsed)
@@ -75,8 +81,8 @@ func update_listener(region: Dictionary, elapsed: float) -> void:
 	var check_walls := _occlusion_left <= 0.0
 	if check_walls:
 		_occlusion_left = OCCLUSION_INTERVAL
-	for source in _sources.values():
-		_update_source(source, ear, elapsed, check_walls)
+	for id in _sources:
+		_update_source(_sources[id], ear, elapsed, check_walls)
 
 func get_source(id: StringName) -> AudioStreamPlayer3D:
 	if not _sources.has(id):
@@ -85,18 +91,26 @@ func get_source(id: StringName) -> AudioStreamPlayer3D:
 
 func _update_source(source: Dictionary, ear: Vector3, elapsed: float, check_walls: bool) -> void:
 	var player := source["player"] as AudioStreamPlayer3D
-	var distance := player.global_position.distance_to(ear)
+	var distance_sq := player.global_position.distance_squared_to(ear)
+	if not player.playing and distance_sq >= source["range_sq"]:
+		return
 	var target_db := SILENT_DB
-	if distance < player.max_distance:
+	if distance_sq < source["range_sq"]:
+		var distance := sqrt(distance_sq)
 		if check_walls or not player.playing:
 			source["occluded"] = not _street.can_reach(ear, player.global_position)
 		var fade_start := player.max_distance * (1.0 - RANGE_FADE_FRACTION)
 		var edge := smoothstep(fade_start, player.max_distance, distance)
 		var occlusion := MAX_OCCLUSION_DB if bool(source["occluded"]) else 0.0
-		target_db = lerpf(float(source["db"]) - occlusion, SILENT_DB, edge)
+		# 隔墙留下一点较闷的底声，不把整条道路突然静音。
+		var cutoff := 1500.0 if bool(source["occluded"]) else 5000.0
+		player.attenuation_filter_cutoff_hz = move_toward(
+			player.attenuation_filter_cutoff_hz, cutoff, 18000.0 * elapsed)
+		var duck := 3.0 if _street.focus and player.get_meta("ambient_bed", false) else 0.0
+		target_db = lerpf(float(source["db"]) - occlusion - duck, SILENT_DB, edge)
 	if not player.playing and target_db > SILENT_DB + 1.0:
 		player.volume_db = SILENT_DB
-		player.play()
+		player.play(source["phase"])
 	player.volume_db = move_toward(player.volume_db, target_db, FADE_DB_PER_SECOND * elapsed)
 	if player.playing and player.volume_db <= SILENT_DB:
 		player.stop()
@@ -104,46 +118,33 @@ func _update_source(source: Dictionary, ear: Vector3, elapsed: float, check_wall
 func _load_loop(path: String) -> AudioStream:
 	if not path.begins_with(AUDIO_ROOT) or path.begins_with(AUDIO_ROOT + "menu/"):
 		return null
-	if not ResourceLoader.exists(path, "AudioStream"):
-		return null
-	var source := load(path) as AudioStreamWAV
-	if source == null or source.get_length() <= 0.0:
-		return null
-	if source.loop_mode == AudioStreamWAV.LOOP_FORWARD and source.loop_end > source.loop_begin:
-		return source
-	var loop := source.duplicate() as AudioStreamWAV
-	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	loop.loop_begin = 0
-	loop.loop_end = roundi(loop.get_length() * loop.mix_rate)
-	return loop
+	return LoopPlayback.load_wave(path)
 
 func _update_space(wanted: StringName, elapsed: float) -> void:
 	if wanted != _space:
 		var first_zone := _space == &""
 		_space = wanted
-		_mix_from = _capture_mix()
-		if _street.audio != null:
-			_street.audio.apply_space(wanted)
-		else:
+		if first_zone:
 			AudioBus.apply_space(wanted)
-		_mix_to = _capture_mix()
-		_space_elapsed = SPACE_FADE_SECONDS if first_zone else 0.0
-	if _space_elapsed >= SPACE_FADE_SECONDS or _mix_to.is_empty():
+			return
+		_mix_from = AudioBus.current_mix()
+		_space_elapsed = 0.0
+	if _space_elapsed >= SPACE_FADE_SECONDS:
 		return
 	_space_elapsed = minf(SPACE_FADE_SECONDS, _space_elapsed + elapsed)
 	var t := smoothstep(0.0, SPACE_FADE_SECONDS, _space_elapsed)
-	_reverb.room_size = lerpf(_mix_from[0], _mix_to[0], t)
-	_reverb.damping = lerpf(_mix_from[1], _mix_to[1], t)
-	_reverb.wet = lerpf(_mix_from[2], _mix_to[2], t)
-	_reverb.predelay_msec = lerpf(_mix_from[3], _mix_to[3], t)
-	_tone.cutoff_hz = lerpf(_mix_from[4], _mix_to[4], t)
-	AudioServer.set_bus_volume_db(_space_bus, lerpf(_mix_from[5], _mix_to[5], t))
+	AudioBus.apply_space(_space, _mix_from, t)
 
-func _capture_mix() -> Array[float]:
-	if _reverb == null or _tone == null or _space_bus < 0:
-		return []
-	return [_reverb.room_size, _reverb.damping, _reverb.wet, _reverb.predelay_msec,
-		_tone.cutoff_hz, AudioServer.get_bus_volume_db(_space_bus)]
+func _fade_on_finish(_level_id: int, _style: StringName) -> void:
+	if _ending:
+		return
+	_ending = true
+	for source in _sources.values():
+		var player := source["player"] as AudioStreamPlayer3D
+		if player.playing:
+			var fade := player.create_tween()
+			fade.tween_property(player, "volume_db", SILENT_DB, 1.2)
+			fade.tween_callback(player.stop)
 
 func _exit_tree() -> void:
 	if _space != &"" and _space == AudioBus.current_space() and _space_elapsed < SPACE_FADE_SECONDS:

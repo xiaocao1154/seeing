@@ -21,6 +21,7 @@ class_name AudioDirector
 # 声音只负责三件事——材质身份、"有东西在别处响了"、和"你自己在动"。
 
 const AUDIO_DIR: String = "res://assets/audio/"
+const LoopPlayback := preload("res://scripts/audio/loop_playback.gd")
 const POOL_SIZE: int = 6
 const AMBIENT_DB: float = -26.0
 const CHIME_DB: float = 0.5
@@ -151,7 +152,8 @@ func _load_streams() -> void:
 				arr.append(s)
 			_strike["%s:%d" % [m, 1 if heavy else 0]] = arr
 
-	var shots: Array[String] = ["chime", "ambience", "tinnitus", "impact_light", "impact_heavy",
+	_one["ambience"] = LoopPlayback.load_wave(AUDIO_DIR + "ambience.wav")
+	var shots: Array[String] = ["chime", "tinnitus", "impact_light", "impact_heavy",
 		"trip", "touch_read", "heartbeat", "breath_in", "breath_out", "latch", "arrival",
 		"lock_tone", "deny",
 		"death_vehicle", "death_open_manhole", "death_live_wire", "death_falling_sign", "death_fall"]
@@ -372,6 +374,7 @@ func _on_level_completed(_level_id: int, _style: StringName) -> void:
 	if _ambient != null:
 		_ambient_tween = create_tween()
 		_ambient_tween.tween_property(_ambient, "volume_db", -60.0, 2.4)
+		_ambient_tween.tween_callback(_ambient.stop)
 
 # ── 序列锁 ────────────────────────────────────────────────
 # 进度编码成音高。这是整个游戏里最重要的一条无障碍设计：
