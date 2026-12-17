@@ -11,6 +11,7 @@ var _list: VBoxContainer
 var _settings: VBoxContainer
 var _camera_motion_button: Button
 var _is_open: bool = false
+var _transition_locked: bool = false
 var _font: Font
 
 func _ready() -> void:
@@ -24,31 +25,43 @@ func _ready() -> void:
 func is_open() -> bool:
 	return _is_open
 
+func _notification(what: int) -> void:
+	# 切出窗口或把应用放到后台时，等玩家自己继续，而不是回来就开跑。
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and is_node_ready():
+		open(true)
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
-		return
-	# 死亡/通关的自动重载期间不要弹菜单，否则会打断 2 秒的黑屏过渡
-	if get_tree().get_nodes_in_group("level_exits").is_empty() and get_tree().get_nodes_in_group("life_levels").is_empty():
-		return
-	var life := get_tree().get_first_node_in_group("life_levels") as LifeLevel
-	if life != null and life.completed:
+	if not event.is_action_pressed("ui_cancel") or _transition_locked:
 		return
 	if _is_open and _scroll.visible:
 		_show_list()
 	elif _is_open:
 		close()
-	else:
-		open()
+	elif not open():
+		return
 	get_viewport().set_input_as_handled()
 
-func open() -> void:
-	if _is_open:
-		return
+func open(from_background: bool = false) -> bool:
+	# 记录本等界面已暂停时，不接管它的暂停状态。
+	if _is_open or _transition_locked or get_tree().paused:
+		return false
+	var life := get_tree().get_first_node_in_group("life_levels") as LifeLevel
+	if life == null and get_tree().get_nodes_in_group("level_exits").is_empty():
+		return false
+	if life != null and life.completed:
+		return false
 	_is_open = true
 	visible = true
 	_show_list()
+	if from_background:
+		_title.text = "离开窗口，已暂停"
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	return true
+
+func lock_for_transition() -> void:
+	_transition_locked = true
+	close()
 
 func close() -> void:
 	if not _is_open:

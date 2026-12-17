@@ -10,6 +10,7 @@ var _shot_path: String = ""
 var _shot_view: String = "initial"
 var _level_id: int = 1
 var _transition: LevelTransition
+var _pause_menu: PauseMenu
 var _explicit_level := false
 var _seed_override := 0
 
@@ -146,9 +147,9 @@ func _ready() -> void:
 			probe.use_grayscale()
 
 	# 暂停菜单最后挂：layer 100，永远在最上面。
-	var pause := PauseMenu.new()
-	pause.name = "PauseMenu"
-	add_child(pause)
+	_pause_menu = PauseMenu.new()
+	_pause_menu.name = "PauseMenu"
+	add_child(_pause_menu)
 	var touch := preload("res://scripts/ui/touch_controls.gd").new()
 	touch.name = "TouchControls"
 	add_child(touch)
@@ -257,6 +258,8 @@ func _on_level_completed(level_id: int, _style: StringName) -> void:
 	# 通关时如果玩家正开着暂停菜单，必须先把 paused 放掉。
 	# 否则重载后的新关卡会继承 paused=true，整个游戏定在第一帧——
 	# 表现就是"进了下一关但什么都动不了"，而且按 ESC 也救不回来。
+	if is_instance_valid(_pause_menu):
+		_pause_menu.lock_for_transition()
 	get_tree().paused = false
 	if _player != null:
 		_player.freeze()
@@ -335,6 +338,8 @@ func _play_ending() -> void:
 
 func _on_player_died(_reason: String, _kind: String) -> void:
 	# 同上：死亡重载不能带着 paused=true 过去，否则新一局是死的。
+	if is_instance_valid(_pause_menu):
+		_pause_menu.lock_for_transition()
 	get_tree().paused = false
 	if _player != null:
 		_player.freeze()
