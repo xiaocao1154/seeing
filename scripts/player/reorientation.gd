@@ -96,8 +96,11 @@ func is_disoriented() -> bool:
 func guidance() -> String:
 	match _stage:
 		Stage.UNCERTAIN:
-			return ("这条路临时走不通了。按 V 理一理附近的线索。" if _detour
-				else "刚才被带偏了。按 V 重新确认朝向。")
+			if not _detour:
+				return "刚才被带偏了。按 V 重新确认朝向。"
+			if _interaction.get("fact", &"") == &"blocked":
+				return "告示说这里临时走不通。按 V 理一理附近的线索。"
+			return "这条路临时走不通吗？按 V 理线索，F 回想。"
 		Stage.REVIEW:
 			return _review
 	if _acknowledge_left > 0.0:
