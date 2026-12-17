@@ -277,7 +277,7 @@ func _on_impact(kind: String, severity: float) -> void:
 	if now - _last_impact_msec < 240:
 		return
 	_last_impact_msec = now
-	var key := "trip" if kind == "trip" else ("impact_heavy" if severity > 0.6 else "impact_light")
+	var key := "trip" if kind == "trip" else ("impact_heavy" if kind == "market_head" or severity > 0.6 else "impact_light")
 	var s: AudioStreamWAV = _one.get(key, null)
 	if s == null:
 		return

@@ -11,6 +11,7 @@ var _shot_view: String = "initial"
 var _level_id: int = 1
 var _transition: LevelTransition
 var _pause_menu: PauseMenu
+var _market_retry_pending := false
 var _explicit_level := false
 var _seed_override := 0
 
@@ -250,7 +251,7 @@ func _parse_args() -> void:
 
 func _input(event: InputEvent) -> void:
 	# M 回主菜单。ESC 已经被玩家脚本拿去做鼠标捕获，不能复用。
-	if event is InputEventKey and event.pressed and event.keycode == KEY_M:
+	if not _market_retry_pending and event is InputEventKey and event.pressed and event.keycode == KEY_M:
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 		get_viewport().set_input_as_handled()
 
@@ -272,8 +273,14 @@ func _on_level_completed(level_id: int, _style: StringName) -> void:
 		await get_tree().create_timer(4.0).timeout
 		if level_id == 17 or level_id == 19:
 			var bridge := "姐姐洗碗，我把饭盒还给老周。去他家的巷子还在修。" if level_id == 17 else "回家时，楼上传来两声轻敲。婆婆说，明天长桌饭，给你留个座。"
-			TlaEvents.story_line.emit(bridge, 3.6)
-			await get_tree().create_timer(4.2).timeout
+			var bridge_time := 3.6
+			if level_id == 17:
+				var care := TlaProgress.market_care(17)
+				if not care.is_empty():
+					bridge = "爸爸把看诊的小票夹进账本，问这回要不要陪我。我说，去还饭盒这段我想自己走，到巷口再决定。" if int(care.get("fee", 0)) > 0 else "妈妈问我，今天还想一个人去吗？我说先还饭盒，到了巷口，要不要请人搭把手再想。"
+					bridge_time = 6.0
+			TlaEvents.story_line.emit(bridge, bridge_time)
+			await get_tree().create_timer(bridge_time + 0.6).timeout
 		_transition.fade_out(0.55)
 		await get_tree().create_timer(0.65).timeout
 		_pending_level = next_day
@@ -335,6 +342,28 @@ func _play_ending() -> void:
 	_transition.fade_out(1.4)
 	await get_tree().create_timer(1.5).timeout
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+# 这一趟停下来，不走死亡流程。重新从当天入口出发，保留已记录的支出。
+func fail_market_route() -> void:
+	if _market_retry_pending or not _level_id in [15, 17]:
+		return
+	_market_retry_pending = true
+	if is_instance_valid(_pause_menu):
+		_pause_menu.lock_for_transition()
+	get_tree().paused = false
+	if is_instance_valid(_player):
+		_player.freeze()
+	var market := get_tree().get_first_node_in_group("life_levels") as LifeLevel
+	if is_instance_valid(market):
+		market.set_physics_process(false)
+	await get_tree().create_timer(3.2).timeout
+	if not is_inside_tree():
+		return
+	_transition.fade_out(0.35)
+	await get_tree().create_timer(0.45).timeout
+	if is_inside_tree():
+		_pending_level = _level_id
+		get_tree().reload_current_scene()
 
 func _on_player_died(_reason: String, _kind: String) -> void:
 	# 同上：死亡重载不能带着 paused=true 过去，否则新一局是死的。

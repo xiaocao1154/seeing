@@ -1,5 +1,8 @@
 extends CharacterBody3D
 class_name FirstPersonPlayer
+# The scene owns the checkpoint and narrative; this signal records physical accidents only.
+signal market_accident(zone: StringName, severe: bool)
+
 
 # 第一人称玩家：眼高 1.65m、鼠标转向、自然惯性。
 # 盲杖是"点地"工具：敲击默认从玩家脚下地面发波，不需要准星对准前方物体。
@@ -50,6 +53,14 @@ var _comfort_breath := 0.0
 var story_camera_offset := Vector3.ZERO
 var story_camera_angles := Vector3.ZERO
 var _sprinting: bool = false
+var _impact_lock := 0.0
+var _impact_stumble := 0.0
+var _market_fall_left := 0.0
+var _market_fall_view := 0.0
+var _market_head_hits := 0
+var _market_failed := false
+var _slice_contact_left := 0.0
+var _slice_contact_id := 0
 var _step_accum: float = 0.0
 var _feet: Array[MeshInstance3D] = []
 # 相机原始眼高（1.65）。所有起伏都必须叠在它上面，
@@ -317,7 +328,13 @@ func _physics_process(delta: float) -> void:
 		_arm.pose(guarding, delta)
 	var trailing := not reading and not guarding and Input.is_action_pressed("trail")
 	var sweeping := not _checklist_selected and Input.is_action_pressed("sweep")
-	var wants_sprint := Input.is_action_pressed("sprint") and not (trailing or sweeping or guarding)
+	_market_fall_left = maxf(0.0, _market_fall_left - delta)
+	_impact_lock = maxf(0.0, _impact_lock - delta)
+	_impact_stumble = maxf(0.0, _impact_stumble - delta)
+	_slice_contact_left = maxf(0.0, _slice_contact_left - delta)
+	if _slice_contact_left == 0.0:
+		_slice_contact_id = 0
+	var wants_sprint := not _market_failed and _impact_lock == 0.0 and Input.is_action_pressed("sprint") and not (trailing or sweeping or guarding)
 	_sprinting = (realism or condition != null) and wants_sprint and input_vec.length() > 0.15
 	if condition != null:
 		_sprinting = _sprinting and condition.can_sprint()
@@ -334,6 +351,10 @@ func _physics_process(delta: float) -> void:
 		speed = cfg.walk_speed * 0.55
 	# 腿伤了就跑不动也走不快。这一条让"绊倒"有真实代价，
 	# 而不只是抖一下镜头。
+	if _impact_stumble > 0.0:
+		speed *= lerpf(1.0, 0.48, clampf(_impact_stumble / 0.34, 0.0, 1.0))
+	if _market_fall_left > 0.0:
+		speed = 0.0
 	speed *= TlaInjury.limp_scale()
 	if condition != null:
 		speed *= condition.movement_scale()
@@ -357,9 +378,10 @@ func _physics_process(delta: float) -> void:
 	var pre_vel := velocity
 	move_and_slide()
 
-	if not guard_enabled or not _check_upper_contact(delta):
-		_check_wall_impact(pre_vel)
-	_check_trip()
+	if not _check_slice_impact(pre_vel, cfg.walk_speed):
+		if not guard_enabled or not _check_upper_contact(delta):
+			_check_wall_impact(pre_vel)
+		_check_trip()
 	_update_footsteps(delta, speed)
 
 	_update_body_pose(delta)
@@ -384,6 +406,83 @@ func _set_action(state: StringName, force: bool = false) -> void:
 		return
 	_action_state = state
 	TlaEvents.action_changed.emit(state)
+
+# 标记只说明碰撞体是哪个部位的障碍。实际是否撞上由角色本次移动的碰撞决定。
+func _check_slice_impact(pre_vel: Vector3, walk_speed: float) -> bool:
+	var flat := Vector2(pre_vel.x, pre_vel.z)
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var body := hit.get_collider() as StaticBody3D
+		if body == null:
+			continue
+		var zone := StringName(body.get_meta("sprint_impact_zone", &""))
+		if zone not in [&"head", &"chest", &"trip"]:
+			continue
+		var normal := hit.get_normal()
+		# 踩在顶面不等于脚尖踢到边沿。
+		if normal.y > 0.82 or normal.y < -0.82:
+			continue
+		var same_contact := _slice_contact_id == body.get_instance_id()
+		if same_contact:
+			_slice_contact_left = 0.17
+		var into := -flat.dot(Vector2(normal.x, normal.z).normalized())
+		if not same_contact and into > 0.05:
+			_slice_contact_id = body.get_instance_id()
+			_slice_contact_left = 0.17
+			if not _sprinting or into < walk_speed * 1.04:
+				if guarding and normal.dot(global_basis.z) > 0.5 and zone != &"trip":
+					TlaEvents.tactile_feedback.emit("前臂碰到障碍。停一下，找能绕开的边。")
+			else:
+				_apply_slice_impact(zone)
+		# Never on the same tick fall through to legacy wall/upper hazard/trip.
+		return true
+	return false
+
+func _apply_slice_impact(zone: StringName) -> void:
+	var kind := "market_head"
+	var severity := 0.53
+	var line := "额角撞到硬边。我下意识收了下下巴。"
+	_impact_lock = 0.82
+	_impact_stumble = 0.30
+	if zone == &"chest":
+		kind = "market_chest"
+		severity = 0.43
+		line = "胸口顶住了突出的边沿，脚下顿了一下。"
+		_impact_lock = 1.0
+		_impact_stumble = 0.40
+	elif zone == &"trip":
+		_market_fall_left = 0.52
+		kind = "trip"
+		severity = 0.58
+		line = "脚尖勾住了什么。我摔了下去，一只手撑住地。"
+		_impact_lock = 1.34
+		_impact_stumble = 0.49
+	if zone == &"head":
+		_market_head_hits += 1
+		if _market_head_hits >= 3:
+			_market_failed = true
+			line = "额角又撞了一下。头晕得站不稳，这趟得停下来。"
+		elif _market_head_hits == 2:
+			line = "额角又撞了一下，头有点晕。我得慢慢站稳。"
+			_impact_lock = 1.8
+			_impact_stumble = 1.05
+	_sprinting = false
+	velocity.x *= 0.0 if zone == &"trip" else 0.28
+	velocity.z *= 0.0 if zone == &"trip" else 0.28
+	TlaEvents.impact_hit.emit(kind, severity)
+	TlaEvents.story_line.emit(line, 2.2)
+	if zone != &"chest":
+		market_accident.emit(zone, _market_failed and zone == &"head")
+
+func reset_market_accidents() -> void:
+	_market_failed = false
+	_market_head_hits = 0
+	_market_fall_left = 0.0
+	_market_fall_view = 0.0
+	_impact_lock = 0.0
+	_impact_stumble = 0.0
+	_slice_contact_id = 0
+	_slice_contact_left = 0.0
 
 # 只在本次移动真的碰到已标记的高处障碍时处理，同一次贴靠只反馈一次。
 func _check_upper_contact(delta: float) -> bool:
@@ -469,7 +568,7 @@ func _check_trip() -> void:
 	if body == null or not (body is Node):
 		return
 	var node := body as Node
-	if not node.is_in_group("trippable"):
+	if node.has_meta("sprint_impact_zone") or not node.is_in_group("trippable"):
 		return
 	_next_trip_msec = Time.get_ticks_msec() + 2200
 	# 跑起来更容易绊：速度快，脚来不及抬。
@@ -532,7 +631,13 @@ func react_camera_impact(kind: String, severity: float) -> void:
 	var strength := clampf(severity, 0.0, 1.0)
 	var angle := Vector3(-0.035, 0.0, 0.019)
 	var drop := 0.026
-	if kind == "bump":
+	if kind == "market_head":
+		angle = Vector3(-0.047, 0.0, 0.027)
+		drop = 0.016
+	elif kind == "market_chest":
+		angle = Vector3(0.022, 0.0, 0.009)
+		drop = 0.044
+	elif kind == "bump":
 		angle = Vector3(-0.012, 0.0, 0.056)
 	elif kind == "trip":
 		angle = Vector3(-0.063, 0.0, -0.021)
@@ -545,6 +650,7 @@ func _process(delta: float) -> void:
 	if visual_camera.environment != head_camera.environment:
 		visual_camera.environment = head_camera.environment
 	var strength := TlaProgress.camera_motion_scale()
+	_market_fall_view = move_toward(_market_fall_view, 0.42 if _market_fall_left > 0.0 else 0.0, delta * 2.2)
 	if strength == 0.0:
 		visual_camera.transform = Transform3D.IDENTITY
 		_look_lag = Vector2.ZERO
@@ -574,7 +680,7 @@ func _process(delta: float) -> void:
 		bob += 0.010 * sin(TlaInjury.dizzy_phase() * 1.7) * amount
 
 	angles += _impact_angles + Vector3(_look_lag.y, _look_lag.x, 0.0)
-	var offset := Vector3(shift, bob - _impact_drop, 0.0)
+	var offset := Vector3(shift, bob - _impact_drop - _market_fall_view, 0.0)
 	_look_lag *= exp(-19.0 * delta)
 	_impact_angles *= exp(-9.0 * delta)
 	_impact_drop *= exp(-9.0 * delta)
