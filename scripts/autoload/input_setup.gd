@@ -6,6 +6,33 @@ extends Node
 signal touch_mode_changed(enabled: bool)
 
 var _touch_enabled := false
+var _key_pattern := RegEx.new()
+const TOUCH_LABELS := {
+	"E": "互动", "Q": "聆听", "C": "摸探", "X": "扫探", "F": "回想",
+	"G": "清单", "V": "定位", "H": "收袋", "B": "护身", "J": "轻敲", "K": "重敲",
+	"Shift+V": "暂放", "Shift": "快走", "Tab": "记录", "TAB": "记录", "Esc": "暂停",
+	"鼠标左键": "轻敲", "鼠标右键": "重敲", "左键": "轻敲", "右键": "重敲"
+}
+
+func prompt(value: String) -> String:
+	if not _touch_enabled:
+		return value
+	var s := value.replace("Shift + V", "Shift+V").replace("WASD", "摇杆")
+	if s.contains("清单"):
+		s = s.replace("G 换清单，右键打开", "点「更多」，再点「清单」")
+		s = s.replace("按 G 收起清单", "点「收起」").replace("按 G 换回盲杖", "点「收起」换回盲杖")
+		s = s.replace("右键开合", "点清单开合").replace("按住左键", "在纸上按住")
+	s = s.replace("按 F 回想", "在「更多」点「回想」")
+	s = s.replace("Shift+V 暂放", "点「暂放」")
+	var pos := 0
+	var result := ""
+	for hit in _key_pattern.search_all(s):
+		result += s.substr(pos, hit.get_start() - pos) + "「" + String(TOUCH_LABELS[hit.get_string()]) + "」"
+		pos = hit.get_end()
+	result += s.substr(pos)
+	for key in ["扫探", "摸探", "聆听", "轻敲", "重敲", "互动", "回想"]:
+		result = result.replace("「%s」 %s" % [key, key], "「%s」" % key)
+	return result
 
 func touch_enabled() -> bool:
 	return _touch_enabled
@@ -17,6 +44,8 @@ func set_touch_enabled(enabled: bool) -> void:
 	touch_mode_changed.emit(enabled)
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_key_pattern.compile("(?<![A-Za-z0-9])(Shift[+]V|Shift|TAB|Tab|Esc|鼠标左键|鼠标右键|左键|右键|[EQCXFGVHBJK])(?![A-Za-z0-9])")
 	# 触屏电脑默认仍用键鼠。移动浏览器也可用 --touch 模拟，便于同一版本回归。
 	_touch_enabled = OS.has_feature("mobile") or OS.has_feature("web_android") \
 		or OS.has_feature("web_ios") or OS.get_cmdline_user_args().has("--touch")
@@ -48,6 +77,16 @@ func _ready() -> void:
 	_bind("map", [_key(KEY_M)])
 	_bind("notes", [_key(KEY_TAB)])
 	_bind("fullscreen", [_key(KEY_F11)])
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST or not is_inside_tree():
+		return
+	# 系统返回键和屏幕暂停键保持一致，阅读面板优先处理。
+	for pressed in [true, false]:
+		var event := InputEventAction.new()
+		event.action = &"ui_cancel"
+		event.pressed = pressed
+		get_viewport().push_input(event, true)
 
 func _key(code: int) -> InputEventKey:
 	var e := InputEventKey.new()

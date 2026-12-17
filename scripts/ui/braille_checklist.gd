@@ -24,9 +24,16 @@ var _mouse_reading := false
 var _touch_index := -1
 var _card: Control
 var _hint: Label
+var _shade: ColorRect
+var _reading: Label
 
 func _ready() -> void:
 	layer = 8
+	_shade = ColorRect.new()
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.color = Color("#090909")
+	add_child(_shade)
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_card = Control.new()
 	add_child(_card)
 	_card.size = PANEL_SIZE
@@ -41,6 +48,14 @@ func _ready() -> void:
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = 6.0
 	_hint.offset_bottom = 30.0
+	_reading = Label.new()
+	_reading.add_theme_font_override("font", TlaFont.cjk())
+	_reading.add_theme_font_size_override("font_size", 14)
+	_reading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(_reading)
+	_reading.position = Vector2(-45, -35)
+	_reading.size = Vector2(PANEL_SIZE.x + 90, 28)
 	get_viewport().size_changed.connect(_layout)
 	TlaInput.touch_mode_changed.connect(_layout.unbind(1))
 	_layout()
@@ -49,6 +64,8 @@ func _ready() -> void:
 func _layout() -> void:
 	cancel_reading()
 	var touch := TlaInput.touch_enabled()
+	_shade.visible = touch
+	_reading.visible = touch
 	var view := get_viewport().get_visible_rect().size
 	var factor := minf(view.x * 0.56 / PANEL_SIZE.x, view.y * 0.42 / PANEL_SIZE.y) if touch else 1.0
 	_card.scale = Vector2.ONE * factor
@@ -62,6 +79,7 @@ func toggle_card() -> void:
 		return
 	_finger = Vector2(START_X - 17.0, FIRST_ROW_Y)
 	_read_cells.fill(0)
+	_reading.text = "随身清单"
 	_card.queue_redraw()
 	show()
 
@@ -132,6 +150,7 @@ func _read_contact(at: Vector2) -> void:
 		if _read_cells[row] == ROWS[row].size():
 			_memory_left[row] = MEMORY_HOLD
 			_distracted_left = 0.0
+			_reading.text = remembered()
 
 func _draw_card() -> void:
 	var face := Rect2(Vector2.ZERO, _card.size)

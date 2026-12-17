@@ -28,6 +28,7 @@ var _plan_marks: MeshInstance3D
 var _safe_position := Vector3.ZERO
 var _incident_left := 0.0
 var _took_document := false
+var _document_prompt := {}
 var _confirmed_sign := false
 var _buying := false
 var _has_groceries := false
@@ -282,6 +283,8 @@ func _build_task() -> void:
 		return
 	if errand != "shopping":
 		_marker("home_note", "摸住资料袋", _take_document)
+		if points.has("home_note"):
+			_document_prompt = _points.back()
 	_marker("home_threshold", "摸读楼门 / 回家" if _needs_food() else "摸读楼门出口牌", _doorstep)
 	_marker("east_landing", "摸读横道边的凸字牌", func() -> void: answer("已到北横道东侧。健康中心在沿盲道往前、再摸到的第一处宽门。"))
 	_marker("works_notice", "摸读施工告示", _read_works_notice)
@@ -356,12 +359,17 @@ func _dry_goods() -> void:
 
 func _take_document() -> void:
 	if _took_document:
-		answer("资料已经装在随身袋里。")
+		var timing := "登记还剩 %d 秒。" % ceili(remaining) if remaining > 0.0 else "过了时段，仍可以到前台改约。"
+		if not appointment_outcome.is_empty():
+			timing = "登记这件事已经办妥了。"
+		answer("资料已经装好。" + timing)
 		return
 	_took_document = true
+	if not _document_prompt.is_empty():
+		_document_prompt["hint"] = "核对资料和预约"
 	remaining = float(layout.data["appointment"]["seconds"])
 	_thought_note = "带好资料了。先找门外的凸条。登记有时间，来不及也能去前台改约。"
-	answer("资料袋就在身上。沿脚边的凸条出门；按住 X 能扫到它。")
+	answer("资料袋就在身上。沿脚边的凸条出门，按住 X 能扫到它。")
 
 func _read_works_notice() -> void:
 	_notice_roadworks()

@@ -64,6 +64,10 @@ func _run() -> void:
 	await _capture("start")
 	_press(&"place")
 	_expect(_level._took_document and _level.remaining > 0.0, "触屏互动能在社区实际拿到资料并计时")
+	await _frames(3)
+	var before_recheck := _level.remaining
+	_press(&"place")
+	_expect(_level._selected.get("hint") == "核对资料和预约" and _story.contains("登记还剩") and _level.remaining <= before_recheck, "拿过资料后能核对时间，重复触摸不会重置预约")
 	_press(&"tap")
 	_expect(_strikes.size() == 1 and not _strikes[0], "触屏轻敲一次")
 	_press(&"more")
@@ -251,8 +255,16 @@ func _interruption() -> void:
 	_press(&"notes")
 	_expect(_hud.notes_open() and not _pad.visible and not Input.is_action_pressed("move_up"), "记录页可打开并让出全部触摸")
 	if _hud.notes_open():
-		_hud._toggle_notes()
+		var before := _level.remaining
+		await _frames(5)
+		_expect(get_tree().paused and is_equal_approx(before, _level.remaining), "查看记录不偷走预约时间")
+		_expect(get_viewport().get_visible_rect().encloses(_hud._notes_close.get_global_rect()), "记录关闭键在屏内")
+		_expect(_hud._notes_scroll.get_v_scroll_bar().max_value > _hud._notes_scroll.size.y, "记录过长能翻到最后一条")
+		await _capture("notes")
+		_hud._notes_close.pressed.emit()
 	await _frames(3)
+	_expect(not _hud.notes_open() and not get_tree().paused and _pad.visible, "回到游戏按钮能恢复触控")
+	_expect(TlaInput.prompt("按 E 问，按住 Q 听，Shift+V 暂放").contains("「互动」") and not TlaInput.prompt("按 F 回想").contains("F"), "手机提示使用屏幕上的键名")
 	_touch(1, direction)
 	_player.set_physics_process(false)
 	await _frames(3)

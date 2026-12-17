@@ -262,11 +262,18 @@ func _on_level_completed(level_id: int, _style: StringName) -> void:
 		_player.freeze()
 	TlaProgress.mark_completed(level_id)
 	TlaNotes.unlock_for_level(level_id)
-	if level_id == 18:
+	var next_day := TlaProgress.next_community(level_id)
+	if next_day >= 0:
+		# 在黑场前存好下一段，切到后台也能从对应的日程继续。
+		TlaProgress.enter_level(next_day)
 		await get_tree().create_timer(4.0).timeout
+		if level_id == 17 or level_id == 19:
+			var bridge := "姐姐洗碗，我把饭盒还给老周。去他家的巷子还在修。" if level_id == 17 else "回家时，楼上传来两声轻敲。婆婆说，明天长桌饭，给你留个座。"
+			TlaEvents.story_line.emit(bridge, 3.6)
+			await get_tree().create_timer(4.2).timeout
 		_transition.fade_out(0.55)
 		await get_tree().create_timer(0.65).timeout
-		_pending_level = 19
+		_pending_level = next_day
 		get_tree().reload_current_scene()
 		return
 	if TlaProgress.COMMUNITY_LEVELS.has(level_id):

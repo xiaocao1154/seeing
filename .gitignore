@@ -3,3 +3,10 @@
 *.tmp
 *.keystore
 *.jks
+*.p12
+*.dpapi
+*.apk
+*.idsig
+*.pck
+*.exe
+*.log

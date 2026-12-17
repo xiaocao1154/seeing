@@ -11,6 +11,7 @@ var _prompt_row: HBoxContainer
 var _prompt_key: Label
 var _prompt: Label
 var _prompt_text := ""
+var _raw_thought := ""
 var _covered := false
 
 class BrainMark extends Control:
@@ -76,11 +77,20 @@ func _ready() -> void:
 	_prompt_panel.hide()
 	_prompt_panel.resized.connect(_position_prompt)
 	get_viewport().size_changed.connect(_layout)
+	TlaProgress.comfort_changed.connect(_layout)
+	TlaInput.touch_mode_changed.connect(func(_enabled: bool) -> void:
+		var current := _prompt_text
+		_prompt_text = ""
+		_raw_thought = ""
+		_thought.text = ""
+		_layout()
+		set_prompt(current))
 	_layout()
 
 func show_thought(text: String, active: bool, covered: bool, delta: float) -> void:
-	if _thought.text != text:
-		_thought.text = text
+	if _raw_thought != text:
+		_raw_thought = text
+		_thought.text = TlaInput.prompt(text)
 	_thought_row.modulate.a = move_toward(_thought_row.modulate.a, 1.0 if active else 0.0, delta * 3.6)
 	set_covered(covered)
 
@@ -89,9 +99,9 @@ func set_prompt(text: String) -> void:
 		return
 	_prompt_text = text
 	var has_key := text.begins_with("E  ")
-	_prompt_key.text = "E" if has_key else ""
+	_prompt_key.text = ("互动" if TlaInput.touch_enabled() else "E") if has_key else ""
 	_prompt_key.visible = has_key
-	_prompt.text = text.substr(3) if has_key else text
+	_prompt.text = TlaInput.prompt(text.substr(3) if has_key else text)
 	_prompt_panel.visible = not text.is_empty() and not _covered
 	_fit_prompt()
 
@@ -103,15 +113,19 @@ func set_covered(covered: bool) -> void:
 func _layout() -> void:
 	var vp := Vector2(get_viewport().size)
 	var factor := clampf(minf(vp.x / 1280.0, vp.y / 720.0), 0.73, 2.1)
+	var text_scale := factor * (1.22 if TlaProgress.larger_text else 1.0)
 	var inset := roundf(26.0 * factor)
 	var brain_size := Vector2(54.0, 52.0) * factor
 	var gap := roundf(13.0 * factor)
 	var text_width := minf(vp.x * 0.52, 560.0 * factor)
+	if TlaInput.touch_enabled():
+		text_width = minf(vp.x * 0.41, 575.0 * factor)
+		inset = roundf(16 * factor)
 	_thought_row.position = Vector2(vp.x - inset - brain_size.x - gap - text_width, inset)
 	_thought_row.size = Vector2(text_width + gap + brain_size.x, brain_size.y)
 	_thought.position = Vector2(0.0, roundf(11.0 * factor))
 	_thought.size = Vector2(text_width, 0.0)
-	_thought.add_theme_font_size_override("font_size", roundi(21.0 * factor))
+	_thought.add_theme_font_size_override("font_size", roundi(21.0 * text_scale))
 	_thought.add_theme_constant_override("outline_size", roundi(5.0 * factor))
 	_brain.position = Vector2(text_width + gap, 0.0)
 	_brain.size = brain_size
@@ -129,21 +143,27 @@ func _layout() -> void:
 	_prompt_panel.add_theme_stylebox_override("panel", prompt_frame)
 	_prompt_row.add_theme_constant_override("separation", roundi(9.0 * factor))
 	_prompt_key.custom_minimum_size = Vector2(24, 24) * factor
-	_prompt_key.add_theme_font_size_override("font_size", roundi(17.0 * factor))
-	_prompt.add_theme_font_size_override("font_size", roundi(17.0 * factor))
+	_prompt_key.add_theme_font_size_override("font_size", roundi(18.0 * text_scale))
+	_prompt.add_theme_font_size_override("font_size", roundi(18.0 * text_scale))
+	_prompt.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if TlaInput.touch_enabled() else TextServer.OVERRUN_TRIM_ELLIPSIS
 	_fit_prompt()
 
 func _fit_prompt() -> void:
 	var font := _prompt.get_theme_font("font")
 	var font_size := _prompt.get_theme_font_size("font_size")
 	var text_width := font.get_string_size(_prompt.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	_prompt.custom_minimum_size.x = minf(ceilf(text_width) + 1.0, get_viewport().size.x * 0.58)
+	var width: float = get_viewport().size.x * (0.31 if TlaInput.touch_enabled() else 0.58)
+	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if TlaInput.touch_enabled() and text_width > width else TextServer.AUTOWRAP_OFF
+	_prompt.custom_minimum_size.x = minf(ceilf(text_width) + 1.0, width)
 	_prompt_panel.reset_size()
 	_position_prompt()
 
 func _position_prompt() -> void:
 	var vp := Vector2(get_viewport().size)
 	var bottom := maxf(27.0, vp.y * 0.064)
+	if TlaInput.touch_enabled():
+		_prompt_panel.position = Vector2(vp.x * 0.468 - _prompt_panel.size.x * 0.5, vp.y * 0.965 - _prompt_panel.size.y)
+		return
 	_prompt_panel.position = Vector2((vp.x - _prompt_panel.size.x) * 0.5, vp.y - bottom - _prompt_panel.size.y)
 
 func _label(node_name: String, color: Color, alignment: HorizontalAlignment) -> Label:

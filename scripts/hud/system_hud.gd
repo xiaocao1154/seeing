@@ -26,6 +26,9 @@ var _action: Label          # 当前行动状态
 var _toast: Label           # 记录解锁的极淡闪行
 var _notes_layer: Control   # Tab 面板
 var _notes_box: VBoxContainer
+var _notes_scroll: ScrollContainer
+var _notes_close: Button
+var _prior_mouse := Input.MOUSE_MODE_VISIBLE
 var _timer: Timer
 var _lines: Array[String] = []
 var _durations: Array[float] = []
@@ -64,7 +67,10 @@ func _ready() -> void:
 	_layout()
 	# 全屏/窗口切换（F11）会改视口尺寸，准星和终端必须跟着重排，否则切一次就错位
 	get_viewport().size_changed.connect(_layout)
+	TlaProgress.comfort_changed.connect(_layout)
+	TlaInput.touch_mode_changed.connect(func(_enabled: bool) -> void: _layout())
 	_timer = Timer.new()
+	_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_timer.wait_time = 0.045
 	_timer.one_shot = false
 	add_child(_timer)
@@ -82,7 +88,7 @@ func _ready() -> void:
 func _on_system_message(text: String, _priority: int) -> void:	# 让当前队列让位给这条即时播报，保证解谜反馈一定被看到。
 	_lines.clear()
 	_durations.clear()
-	_lines.append(text)
+	_lines.append(TlaInput.prompt(text))
 	_durations.append(2400.0)
 	_line_index = 0
 	_char_index = 0
@@ -110,7 +116,7 @@ func _load_messages() -> void:
 			for id in _play_order:
 				if by_id.has(id):
 					var entry: Dictionary = by_id[id]
-					_lines.append(String(entry["text"]))
+					_lines.append(TlaInput.prompt(String(entry["text"])))
 					var ms: float = 2200.0
 					if entry.has("display_duration_ms"):
 						ms = float(entry["display_duration_ms"])
@@ -160,7 +166,7 @@ func _build_goal() -> void:
 func set_goal(text: String) -> void:
 	if _goal == null:
 		return
-	_goal.text = text if street_mode else "目标 · " + text
+	_goal.text = TlaInput.prompt(text if street_mode else "目标 · " + text)
 	if _goal_tween != null and _goal_tween.is_valid():
 		_goal_tween.kill()
 	if not show_goal_banner:
@@ -204,7 +210,7 @@ func _on_action_changed(state: StringName) -> void:
 	_show_action_text(text)
 
 func _show_action_text(text: String) -> void:
-	_action.text = text
+	_action.text = TlaInput.prompt(text)
 	if _action_tween != null and _action_tween.is_valid():
 		_action_tween.kill()
 	_action_tween = create_tween()
@@ -284,7 +290,36 @@ func _layout() -> void:
 		_injury.position = Vector2(vp.x - 32.0 * scale - vp.x * 0.34,
 			vp.y - 40.0 * scale)
 	if _notes_layer != null:
-		_notes_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_notes_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var touch := TlaInput.touch_enabled()
+	if _hint != null:
+		_hint.visible = not touch
+	if touch:
+		var unit := clampf(vp.y / 410.0, 0.9, 2.8)
+		_goal.position = Vector2(16 * unit, vp.y * 0.19)
+		_goal.size = Vector2(vp.x * 0.42, 0)
+		_goal.add_theme_font_size_override("font_size", roundi(15 * unit))
+		_toast.position = Vector2(16 * unit, vp.y * 0.34)
+		_toast.size = Vector2(vp.x * 0.46, 0)
+		_toast.add_theme_font_size_override("font_size", roundi(13 * unit))
+		_action.position = Vector2(16 * unit, vp.y * 0.43)
+		_action.size = Vector2(vp.x * 0.36, 0)
+		_action.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_action.add_theme_font_size_override("font_size", roundi(14 * unit))
+		_label.size = Vector2(vp.x * 0.39, 0)
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.position = vp * Vector2(0.285, 0.685)
+		_label.add_theme_font_size_override("font_size", roundi(14 * unit))
+		_subtitle.size = Vector2(vp.x * 0.44, 0)
+		_subtitle.position = vp * Vector2(0.255, 0.51)
+		_subtitle.add_theme_font_size_override("font_size", roundi(17 * unit))
+		_injury.position = Vector2(16 * unit, vp.y * 0.53)
+		_injury.size = Vector2(vp.x * 0.3, 0)
+		for label in [_label, _action, _goal, _toast, _injury]:
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if TlaProgress.larger_text:
+		for label: Label in [_label, _goal, _action, _toast, _subtitle, _injury]:
+			label.add_theme_font_size_override("font_size", roundi(label.get_theme_font_size("font_size") * 1.22))
 
 # 旧关开场只提示眼下用得到的感知动作，完整键位留在菜单。
 func _build_playtest_hint() -> void:
@@ -388,73 +423,86 @@ func _build_notes() -> void:
 	add_child(_notes_layer)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0.012, 0.016, 0.02, 0.96)
+	dim.color = Color("#0b0b0b")
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_notes_layer.add_child(dim)
 
 	var title := Label.new()
-	title.text = "MY NOTES  /  我的记录"
+	title.text = "我的记录"
 	title.add_theme_font_override("font", TlaFont.cjk())
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", Color("#D4D9DF"))
-	title.position = Vector2(96, 64)
+	title.add_theme_font_size_override("font_size", 23)
+	title.position = Vector2(26, 18)
 	_notes_layer.add_child(title)
-
-	var hint := Label.new()
-	hint.text = "TAB / ESC  关闭     方向键与翻页无意义——这里只有你记下的东西"
-	hint.add_theme_font_override("font", TlaFont.cjk())
-	hint.add_theme_font_size_override("font_size", 11)
-	hint.add_theme_color_override("font_color", Color("#6B7178"))
-	hint.position = Vector2(96, 92)
-	_notes_layer.add_child(hint)
-
+	_notes_close = Button.new()
+	_notes_close.name = "CloseNotes"
+	_notes_close.text = "回到游戏" if TlaInput.touch_enabled() else "返回   Tab / Esc"
+	_notes_close.add_theme_font_override("font", TlaFont.cjk())
+	_notes_close.add_theme_font_size_override("font_size", 17)
+	_notes_close.add_theme_color_override("font_color", Color("#101010"))
+	_notes_close.add_theme_color_override("font_focus_color", Color("#101010"))
+	_notes_close.add_theme_color_override("font_hover_color", Color("#101010"))
+	var face := StyleBoxFlat.new()
+	face.bg_color = Color("#efeeeb")
+	face.set_corner_radius_all(22)
+	for state in ["normal", "focus", "hover", "pressed"]:
+		_notes_close.add_theme_stylebox_override(state, face)
+	_notes_layer.add_child(_notes_close)
+	_notes_close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_notes_close.offset_left = -196
+	_notes_close.offset_right = -24
+	_notes_close.offset_top = 12
+	_notes_close.offset_bottom = 58
+	_notes_close.pressed.connect(_toggle_notes)
+	_notes_scroll = ScrollContainer.new()
+	_notes_layer.add_child(_notes_scroll)
+	_notes_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_notes_scroll.offset_left = 26
+	_notes_scroll.offset_right = -24
+	_notes_scroll.offset_top = 74
+	_notes_scroll.offset_bottom = -18
+	_notes_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_notes_box = VBoxContainer.new()
-	_notes_box.add_theme_constant_override("separation", 7)
-	_notes_box.position = Vector2(96, 140)
-	_notes_layer.add_child(_notes_box)
+	_notes_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_notes_box.add_theme_constant_override("separation", 8)
+	_notes_scroll.add_child(_notes_box)
 
 func _rebuild_notes() -> void:
 	if _notes_box == null:
 		return
 	for c in _notes_box.get_children():
+		_notes_box.remove_child(c)
 		c.queue_free()
 
-	_line_in_notes("今天", Color("#4A9FB5"), 13)
+	_line_in_notes("今天", Color("#f0eeea"), 13)
 	var goal_text: String = ""
 	if _goal != null:
 		goal_text = _goal.text.replace("目标 · ", "")
 	if goal_text.is_empty():
-		goal_text = "十点。社区卫生服务中心。"
-	_line_in_notes("    " + goal_text, Color("#A7ADB5"), 13)
-	_line_in_notes("", Color("#A7ADB5"), 6)
+		goal_text = TlaProgress.level_title(TlaProgress.selected_level)
+	_line_in_notes("    " + goal_text, Color("#cecbc6"), 13)
+	_line_in_notes("", Color("#cecbc6"), 6)
 
-	_line_in_notes("记住的", Color("#4A9FB5"), 13)
+	_line_in_notes("记住的", Color("#f0eeea"), 13)
 	if TlaNotes.found.is_empty():
-		_line_in_notes("    （还没有。走过去，摸过，才算记住。）", Color("#4D5359"), 12)
+		_line_in_notes("    （还没有。走过去，摸过，才算记住。）", Color("#a2a09a"), 12)
 	else:
 		for t in TlaNotes.found:
-			_line_in_notes("    · " + String(t), Color("#A7ADB5"), 13)
-	_line_in_notes("", Color("#A7ADB5"), 6)
+			_line_in_notes("    · " + String(t), Color("#cecbc6"), 13)
+	_line_in_notes("", Color("#cecbc6"), 6)
 
-	_line_in_notes("走到哪了", Color("#4A9FB5"), 13)
-	var order: Array[int] = TlaProgress.active_order()
-	var done := 0
-	for id in order:
+	_line_in_notes("走到哪了", Color("#f0eeea"), 13)
+	var count := 0
+	var levels := TlaProgress.playable_levels()
+	for id in levels:
 		if TlaProgress.is_completed(id) or (id == 100 and TlaProgress.story_completed):
-			done += 1
-	var total: int = order.size()
-	var bar := ""
-	for i in range(total):
-		bar += "█" if i < done else "░"
-	_line_in_notes("    %s   %d / %d" % [bar, done, total], Color("#A7ADB5"), 13)
-	_line_in_notes("", Color("#A7ADB5"), 6)
-
-	_line_in_notes("小本子", Color("#4A9FB5"), 13)
+			count += 1
+	_line_in_notes("    已走完 %d / %d 段" % [count, levels.size()], Color("#cecbc6"), 13)
+	_line_in_notes("小本子", Color("#f0eeea"), 13)
 	for i in range(TlaNotes.NOTES.size()):
 		var n: Dictionary = TlaNotes.NOTES[i]
 		if TlaNotes.is_unlocked(i):
-			_line_in_notes("    " + String(n["title"]), Color("#A7ADB5"), 12)
-			_line_in_notes("        " + String(n["body"]), Color("#6B7178"), 11)
+			_line_in_notes("    " + String(n["title"]), Color("#cecbc6"), 12)
+			_line_in_notes("        " + String(n["body"]), Color("#bbb9b4"), 11)
 		else:
 			_line_in_notes("    — — —", Color("#3A4048"), 12)
 
@@ -462,7 +510,8 @@ func _line_in_notes(text: String, col: Color, size: int) -> void:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", TlaFont.cjk())
-	l.add_theme_font_size_override("font_size", size)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", size + (8 if TlaProgress.larger_text else 4))
 	l.add_theme_color_override("font_color", col)
 	_notes_box.add_child(l)
 
@@ -470,18 +519,33 @@ func _toggle_notes() -> void:
 	if _notes_layer == null:
 		return
 	if _notes_layer.visible:
-		_notes_layer.visible = false
-	else:
+		_notes_layer.hide()
+		Input.mouse_mode = _prior_mouse
+		get_tree().paused = false
+		process_mode = Node.PROCESS_MODE_INHERIT
+	elif not get_tree().paused:
+		_prior_mouse = Input.mouse_mode
+		_notes_close.text = "回到游戏" if TlaInput.touch_enabled() else "返回   Tab / Esc"
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
 		_rebuild_notes()
-		_notes_layer.visible = true
+		_notes_layer.show()
+		_notes_scroll.scroll_vertical = 0
+		_notes_close.grab_focus()
 
 func notes_open() -> bool:
 	return _notes_layer != null and _notes_layer.visible
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("notes"):
+	if event.is_action_pressed("notes") or (notes_open() and event.is_action_pressed("ui_cancel")):
 		_toggle_notes()
 		get_viewport().set_input_as_handled()
+	elif notes_open() and event is InputEventKey and event.pressed:
+		if event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN, KEY_UP, KEY_DOWN]:
+			var distance := int(_notes_scroll.size.y * 0.8) if event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN] else 44
+			_notes_scroll.scroll_vertical += distance if event.keycode in [KEY_DOWN, KEY_PAGEDOWN] else -distance
+			get_viewport().set_input_as_handled()
 
 func _show_banner(text: String, col: Color, hold: float) -> void:
 	if _banner == null:
@@ -508,7 +572,7 @@ func _on_story_line(text: String, duration: float) -> void:
 		return
 	if _subtitle_tween != null and _subtitle_tween.is_valid():
 		_subtitle_tween.kill()
-	_subtitle.text = text
+	_subtitle.text = TlaInput.prompt(text)
 	_subtitle.modulate = Color(0.91, 0.91, 0.91, 0.0) if street_mode else Color(0.72, 0.88, 0.92, 0.0)
 	_subtitle_tween = create_tween()
 	_subtitle_tween.tween_property(_subtitle, "modulate:a", 1.0, 0.28)

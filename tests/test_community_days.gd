@@ -80,6 +80,12 @@ func _run() -> void:
 			_expect(is_instance_valid(tree.current_scene) and tree.current_scene.scene_file_path == "res://scenes/main_menu.tscn"
 				and not tree.paused and TlaProgress.resume_level == 0, "办完后回主菜单，清除本趟续玩状态")
 	Engine.time_scale = 1.0
+	# 固定帧率会在极短的墙钟时间里跑完整段淡出。切回菜单后让混音线程
+	# 处理掉关卡最后一声敲击的释放请求，再检查退出时是否仍有资源占用。
+	if DisplayServer.get_name() == "headless" and _task_won:
+		for i in 15:
+			OS.delay_msec(16)
+			await tree.process_frame
 	_expect(_wins == ([18, 19] if id == 18 else [id]), "每个应完成的情境只触发一次通关")
 	print("社区实走 %d，先赶集 %s，通过 %d 项，失败 %d 项" % [id, _market_first, _pass, _fail])
 	tree.quit(0 if _fail == 0 else 1)

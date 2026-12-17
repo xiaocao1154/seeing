@@ -7,6 +7,9 @@ config_version=5
 
 config/name="THE LAST AXIOM - Phase 1"
 config/version="5.0-rc.1"
+config/icon="res://resources/echo.svg"
+run/max_fps.mobile=60
+config/quit_on_go_back=false
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
@@ -18,9 +21,14 @@ window/size/viewport_height=720
 ; 运行中按 F11 可切回窗口，方便调试。
 window/size/mode=3
 
+[audio]
+
+general/default_playback_type.web=0
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.011765, 0.015686, 0.019608, 1)
 
 [autoload]

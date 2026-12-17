@@ -18,8 +18,11 @@ var _chapter_buttons: Array[Button] = []
 var _return_focus: Control
 var _audio: MenuAudio
 var _starting := false
+var _touch := false
 
 func _ready() -> void:
+	_touch = TlaInput.touch_enabled()
+	get_window().title = "盲"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var bg := ColorRect.new()
 	bg.color = Color("#070707")
@@ -58,7 +61,7 @@ func _build_home() -> void:
 	_home.size = DESIGN_SIZE
 	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(_home)
-	_put_label(_home, "一段关于感知、生活与选择的游戏", Vector2(88, 247), 18, SOFT)
+	_put_label(_home, "一段关于感知、生活与选择的游戏", Vector2(88, 236), 24 if _touch else 18, SOFT)
 	_put_label(_home, "盲", Vector2(74, 68), 126, WHITE)
 	var motto := _put_label(_home, "用另一种方式，\n看见这个世界。", Vector2(1063, 231), 21, WHITE)
 	motto.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.78))
@@ -66,9 +69,10 @@ func _build_home() -> void:
 	_rule(_home, Rect2(84, 69, 253, 1), Color("#686663"))
 	_rule(_home, Rect2(1041, 231, 1, 59), Color("#93908a"))
 	_rule(_home, Rect2(49, 665, 1182, 1), Color("#464441"))
-	_put_label(_home, "建议佩戴耳机", Vector2(84, 679), 16, SOFT)
-	_put_label(_home, "↑ ↓  选择     回车  确认", Vector2(1007, 680), 15, SOFT)
-	var version := _put_label(_home, TlaDeveloper.version_text(), Vector2(862, 680), 15, MUTED)
+	_put_label(_home, "建议佩戴耳机", Vector2(84, 673), 23 if _touch else 16, SOFT)
+	if not _touch:
+		_put_label(_home, "↑ ↓  选择     回车  确认", Vector2(1007, 680), 15, SOFT)
+	var version := _put_label(_home, TlaDeveloper.version_text(), Vector2(1080, 673) if _touch else Vector2(862, 680), 22 if _touch else 15, MUTED)
 	version.name = "VersionLabel"
 	if TlaDeveloper.available():
 		version.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -78,10 +82,12 @@ func _build_home() -> void:
 				if TlaDeveloper.click_version(Time.get_ticks_msec()):
 					hint.text = "开发者模式已启用，按 F1 切换。"
 		)
-	var box := VBoxContainer.new()
-	box.position = Vector2(83, 304)
-	box.size.x = 304
-	box.add_theme_constant_override("separation", 8)
+	var box := GridContainer.new()
+	box.columns = 2 if _touch else 1
+	box.position = Vector2(83, 283 if _touch else 304)
+	box.size.x = 552 if _touch else 304
+	box.add_theme_constant_override("v_separation", 12 if _touch else 8)
+	box.add_theme_constant_override("h_separation", 14)
 	_home.add_child(box)
 	var resume := _button(box, "继续游戏", func() -> void: _start(TlaProgress.resume_level, false))
 	resume.disabled = not TlaProgress.playable_levels().has(TlaProgress.resume_level)
@@ -92,8 +98,35 @@ func _build_home() -> void:
 	_buttons.append(_button(box, "操作说明", _open_controls))
 	_buttons.append(_button(box, "章节选择", _open_chapters))
 	_buttons.append(_button(box, "我的记录", _open_archives))
-	_buttons.append(_button(box, "退出游戏", get_tree().quit))
-	_buttons[0].custom_minimum_size.y = 47.0
+	if OS.has_feature("web"):
+		_buttons.append(_button(box, "切换全屏", _toggle_fullscreen))
+	else:
+		_buttons.append(_button(box, "退出游戏", get_tree().quit))
+	if _touch:
+		_button(box, "制作与致谢", _credits)
+	else:
+		_buttons[0].custom_minimum_size.y = 47.0
+		var footer := HBoxContainer.new()
+		footer.position = Vector2(260, 672)
+		_home.add_child(footer)
+		var credit := _button(footer, "制作与致谢", _credits)
+		credit.custom_minimum_size.y = 36
+		credit.add_theme_font_size_override("font_size", 16)
+
+func _toggle_fullscreen() -> void:
+	var win := get_window()
+	win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+
+func _credits() -> void:
+	_open_page("制作与致谢")
+	_page_line("《盲》     小草  ·  策划与创作", WHITE)
+	_page_line("谢谢在课堂上第一次拿起盲杖的老师和同学。你们停步、折返和问路的地方，后来都成了我重新想这条街的理由。", SOFT)
+	_page_line("特别感谢每一位愿意分享出行经验、指出设计不足的玩家。", SOFT)
+	_page_line("技术支持    Godot 4.3  ·  Codex 辅助开发与测试", WHITE)
+	_page_line("字体    Noto Sans SC  ·  SIL 开放字体许可", SOFT)
+	_page_line("声音    项目原有录音与音效。发行包另使用 Soundza 的过街提示声与市场人声。", SOFT)
+	_page_line("这是一位虚构人物的故事，无法概括每位视障者的生活。", WHITE)
+	_page_line("引擎及第三方声明    godotengine.org/license", MUTED)
 
 func _build_page() -> void:
 	_page = Control.new()
@@ -101,15 +134,15 @@ func _build_page() -> void:
 	_stage.add_child(_page)
 	_rule(_page, Rect2(Vector2.ZERO, DESIGN_SIZE), Color(0.03, 0.03, 0.03, 0.88))
 	var panel := Panel.new()
-	panel.position = Vector2(290, 60)
-	panel.size = Vector2(700, 600)
+	panel.position = Vector2(145, 20) if _touch else Vector2(290, 60)
+	panel.size = Vector2(990, 680) if _touch else Vector2(700, 600)
 	panel.add_theme_stylebox_override("panel", _style(Color("#181818"), Color("#565553"), 14))
 	_page.add_child(panel)
 	_page_title = _put_label(panel, "", Vector2(37, 26), 31, WHITE)
-	_rule(panel, Rect2(36, 77, 628, 1), Color("#424242"))
+	_rule(panel, Rect2(36, 77, panel.size.x - 72, 1), Color("#424242"))
 	_page_scroll = ScrollContainer.new()
 	_page_scroll.position = Vector2(35, 93)
-	_page_scroll.size = Vector2(630, 431)
+	_page_scroll.size = Vector2(920, 478) if _touch else Vector2(630, 431)
 	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_page_scroll.follow_focus = true
 	panel.add_child(_page_scroll)
@@ -118,10 +151,10 @@ func _build_page() -> void:
 	_page_body.add_theme_constant_override("separation", 8)
 	_page_scroll.add_child(_page_body)
 	var nav := HBoxContainer.new()
-	nav.position = Vector2(37, 539)
-	nav.size.x = 148
+	nav.position = Vector2(37, 586 if _touch else 539)
+	nav.size.x = 260 if _touch else 148
 	panel.add_child(nav)
-	_back = _button(nav, "返回   Esc", _close_page)
+	_back = _button(nav, "返回" if _touch else "返回   Esc", _close_page)
 	_page.hide()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -155,10 +188,16 @@ func _choose_day() -> void:
 		return
 	_open_page("今天想做什么？")
 	_page_line("初次来社区，可以先走普通日。想从下楼开始，选「章节选择」。", SOFT)
+	var days := GridContainer.new()
+	days.columns = 2 if _touch else 1
+	days.add_theme_constant_override("h_separation", 12)
+	days.add_theme_constant_override("v_separation", 8)
+	_page_body.add_child(days)
 	for id in [14, 15, 16, 17, 18, 20]:
-		var button := _button(_page_body, TlaProgress.level_title(id), func() -> void: _start(id, true))
+		var button := _button(days, TlaProgress.level_title(id), func() -> void: _start(id, true))
 		_chapter_buttons.append(button)
-	_page_line("「同一条路」里，你会在巷子修整前后各送一次饭盒。", MUTED)
+	_chapter_buttons.append(_button(_page_body, "连着玩  ·  那些周末", func() -> void: _start(17, true, true)))
+	_page_line("「那些周末」从买菜和登记开始。走过修整前后的巷子，再到长桌饭赴约。每段都能续玩。", SOFT)
 	_chapter_buttons[0].grab_focus()
 
 func _open_chapters() -> void:
@@ -192,6 +231,13 @@ func _open_archives() -> void:
 
 func _open_controls() -> void:
 	_open_page("操作说明")
+	if _touch:
+		_page_line("横过手机，左下摇杆走路，空白处滑动转头。在社区，摇杆推出圆圈可以加速。", WHITE)
+		_page_line("点轻敲、重敲听远近。按住扫探、摸探或聆听，同时滑动就能转身。靠近门牌或人，点互动。", SOFT)
+		_page_line("点更多找回想、记录和清单。在清单上按住滑动摸读，点收起换回盲杖。", SOFT)
+		_page_line("遇到推搡或封路，可以点更多里的定位，重新摸听周围，再点一次确认。", SOFT)
+		_page_line("周日长桌饭，听到两下敲桌声可以回敲两下，也可以摸桌沿找两个布结。", SOFT)
+		return
 	for line: String in [
 		"W A S D / 方向键    移动     鼠标    转动视角",
 		"左键 / J    轻敲       右键 / K    重敲",
@@ -209,10 +255,11 @@ func _open_controls() -> void:
 
 func _open_settings() -> void:
 	_open_page("游戏设置")
-	_slider("主音量", -30.0, 0.0, 1.0, AudioServer.get_bus_volume_db(0),
-		func(v: float) -> void: AudioServer.set_bus_volume_db(0, v))
-	_slider("鼠标灵敏度", 0.5, 3.0, 0.05, TlaConfig.perception.mouse_sensitivity / 0.0032,
-		func(v: float) -> void: TlaConfig.perception.mouse_sensitivity = 0.0032 * v)
+	preload("res://scripts/ui/comfort_settings.gd").fill(_page_body, _touch)
+	var larger := _button(_page_body, "加大提示文字    " + ("开" if TlaProgress.larger_text else "关"), Callable())
+	larger.pressed.connect(func() -> void:
+		TlaProgress.toggle_larger_text()
+		larger.text = "加大提示文字    " + ("开" if TlaProgress.larger_text else "关"))
 	var realism := _button(_page_body, "", Callable())
 	realism.text = "真实模式    " + ("开" if TlaProgress.realism else "关")
 	realism.pressed.connect(func() -> void:
@@ -238,15 +285,15 @@ func _open_settings() -> void:
 	center.pressed.connect(func() -> void:
 		TlaProgress.set_camera_preferences(TlaProgress.stable_camera, not TlaProgress.center_dot, TlaProgress.camera_fov)
 		center.text = "中央参照点    " + ("开" if TlaProgress.center_dot else "关"))
-	realism.grab_focus()
+	(_page_body.get_child(0).get_node("Adjust") as HSlider).grab_focus()
 
 func _slider(text: String, minimum: float, maximum: float, step: float, value: float, callback: Callable) -> void:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 46.0
+	row.custom_minimum_size.y = 68 if _touch else 46
 	row.add_theme_constant_override("separation", 18)
 	_page_body.add_child(row)
-	var label := _make_label(text, 17, SOFT)
-	label.custom_minimum_size.x = 158.0
+	var label := _make_label(text, 27 if _touch else 17, SOFT)
+	label.custom_minimum_size.x = 260 if _touch else 156
 	row.add_child(label)
 	var slider := HSlider.new()
 	slider.min_value = minimum
@@ -254,16 +301,18 @@ func _slider(text: String, minimum: float, maximum: float, step: float, value: f
 	slider.step = step
 	slider.value = value
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.scrollable = false
 	slider.value_changed.connect(callback)
 	row.add_child(slider)
 
-func _start(level_id: int, fresh: bool) -> void:
+func _start(level_id: int, fresh: bool, weekend_start := false) -> void:
 	if _starting or not TlaProgress.playable_levels().has(level_id):
 		return
 	_starting = true
 	_audio.fade_out(0.25 if TlaProgress.menu_motion else 0.0)
 	TlaProgress.select(level_id)
-	TlaProgress.enter_level(level_id, fresh)
+	TlaProgress.enter_level(level_id, fresh, weekend_start)
 	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for item in _buttons + _chapter_buttons:
 		item.disabled = true
@@ -281,9 +330,10 @@ func _button(parent: Container, text: String, callback: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(0, 37)
+	b.custom_minimum_size = Vector2(0, 78 if _touch else 37)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_override("font", TlaFont.cjk())
-	b.add_theme_font_size_override("font_size", 19)
+	b.add_theme_font_size_override("font_size", 28 if _touch else 19)
 	b.add_theme_color_override("font_color", SOFT)
 	b.add_theme_color_override("font_focus_color", INK)
 	b.add_theme_color_override("font_hover_color", INK)
@@ -306,7 +356,7 @@ func _button(parent: Container, text: String, callback: Callable) -> Button:
 			_audio.tick()
 	)
 	b.mouse_entered.connect(func() -> void:
-		if not b.disabled:
+		if not b.disabled and not _touch:
 			b.grab_focus()
 	)
 	b.pressed.connect(func() -> void:
@@ -329,7 +379,7 @@ func _style(color: Color, border: Color, radius: int) -> StyleBoxFlat:
 	return style
 
 func _page_line(text: String, color: Color) -> void:
-	var label := _make_label(text, 17, color)
+	var label := _make_label(text, 26 if _touch else 17, color)
 	label.custom_minimum_size.y = 27
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_page_body.add_child(label)

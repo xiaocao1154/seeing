@@ -1,20 +1,11 @@
 extends CanvasLayer
 class_name PauseMenu
 
-# ESC 暂停菜单：继续 / 设置 / 返回主菜单。
-#
-# 为什么值得单独做一个：这个游戏没有任何可见的 UI，玩家一旦卡住或想调音量，
-# 只能 Alt+F4 或者回主菜单重进。展台上这是致命的。
-#
-# 暂停用 get_tree().paused，所以本节点必须是 PROCESS_MODE_ALWAYS，
-# 否则一暂停它自己也停了，菜单就再也点不动——这是最常见的写法错误。
-
-const COL_DIM := Color(0.012, 0.016, 0.020, 0.93)
-const COL_BORDER := Color(0.23, 0.26, 0.29, 1.0)
-const COL_TEXT := Color(0.66, 0.69, 0.72, 1.0)
-const COL_BRIGHT := Color(0.84, 0.87, 0.90, 1.0)
-const COL_CYAN := Color(0.29, 0.62, 0.71, 1.0)
-
+# 控制层在暂停时仍需响应，关卡和倒计时保持暂停。
+var _panel: Panel
+var _scroll: ScrollContainer
+var _back: Button
+var _title: Label
 var _root: Control
 var _list: VBoxContainer
 var _settings: VBoxContainer
@@ -42,7 +33,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var life := get_tree().get_first_node_in_group("life_levels") as LifeLevel
 	if life != null and life.completed:
 		return
-	if _is_open:
+	if _is_open and _scroll.visible:
+		_show_list()
+	elif _is_open:
 		close()
 	else:
 		open()
@@ -67,187 +60,115 @@ func close() -> void:
 
 func _build() -> void:
 	_root = Control.new()
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
 	var dim := ColorRect.new()
-	dim.color = COL_DIM
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.color = Color(0, 0, 0, 0.77)
 	_root.add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	var frame := Panel.new()
-	frame.custom_minimum_size = Vector2(420.0, 340.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.024, 0.028, 0.96)
-	sb.border_color = COL_BORDER
-	sb.set_border_width_all(1)
-	frame.add_theme_stylebox_override("panel", sb)
-	_root.add_child(frame)
-	frame.set_anchors_preset(Control.PRESET_CENTER)
-	frame.offset_left = -210
-	frame.offset_right = 210
-	frame.offset_top = -170
-	frame.offset_bottom = 170
-
-	var title := Label.new()
-	title.text = "PAUSED  /  暂停"
-	title.add_theme_font_override("font", _font)
-	title.add_theme_font_size_override("font_size", 18)
-	title.add_theme_color_override("font_color", COL_BRIGHT)
-	title.position = Vector2(28.0, 22.0)
-	frame.add_child(title)
-
+	_panel = Panel.new()
+	_panel.add_theme_stylebox_override("panel", _box(Color("#151515"), Color("#575654"), 16))
+	_root.add_child(_panel)
+	_title = Label.new()
+	_title.add_theme_font_override("font", _font)
+	_title.add_theme_font_size_override("font_size", 23)
+	_title.position = Vector2(25, 16)
+	_panel.add_child(_title)
 	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 10)
-	_list.position = Vector2(28.0, 76.0)
-	_list.size = Vector2(364.0, 180.0)
-	frame.add_child(_list)
-
-	_add_button(_list, "继续游戏  /  RESUME", close)
-	_add_button(_list, "设置  /  SETTINGS", _show_settings)
+	_list.add_theme_constant_override("separation", 9)
+	_panel.add_child(_list)
+	_add_button(_list, "继续游戏", close)
+	_add_button(_list, "游戏设置", _show_settings)
 	if get_tree().get_first_node_in_group("life_levels") is NeighborhoodLevel:
 		_add_button(_list, "重新开始社区任务", _restart_neighborhood)
-	_add_button(_list, "返回主菜单  /  MAIN MENU", _go_menu)
-
+	_add_button(_list, "返回主菜单", _go_menu)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	_panel.add_child(_scroll)
 	_settings = VBoxContainer.new()
-	_settings.add_theme_constant_override("separation", 14)
-	_settings.position = Vector2(28.0, 76.0)
-	_settings.size = Vector2(364.0, 220.0)
-	_settings.visible = false
-	frame.add_child(_settings)
+	_settings.add_theme_constant_override("separation", 8)
+	_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_settings)
+	_back = _add_button(_panel, "返回", _show_list)
+	_back.position = Vector2.ZERO
+	_camera_motion_button = _add_button(_settings, "", _cycle_camera_motion)
+	var text := _add_button(_settings, "加大提示文字    " + ("开" if TlaProgress.larger_text else "关"), TlaProgress.toggle_larger_text)
+	TlaProgress.comfort_changed.connect(func() -> void:
+		text.text = "加大提示文字    " + ("开" if TlaProgress.larger_text else "关"))
+	preload("res://scripts/ui/comfort_settings.gd").fill(_settings, false)
+	var realism := _add_button(_settings, "真实模式    " + ("开" if TlaProgress.realism else "关"), Callable())
+	realism.pressed.connect(func() -> void:
+		TlaProgress.set_realism(not TlaProgress.realism)
+		TlaInjury.set_realism(TlaProgress.realism)
+		realism.text = "真实模式    " + ("开" if TlaProgress.realism else "关"))
+	get_viewport().size_changed.connect(_layout)
+	_layout()
 
-	_build_settings()
+func _layout() -> void:
+	var vp := Vector2(get_viewport().size)
+	var zoom := clampf(minf(vp.x / 760.0, vp.y / 390.0), 0.75, 1.8) if TlaInput.touch_enabled() else clampf(vp.y / 820.0, 0.85, 1.7)
+	_panel.scale = Vector2.ONE * zoom
+	_panel.size = Vector2(minf(478, vp.x / zoom - 28), minf(370, vp.y / zoom - 24))
+	_panel.position = (vp - _panel.size * zoom) * 0.5
+	_list.position = Vector2(24, 68)
+	_list.size = _panel.size - Vector2(48, 88)
+	_scroll.position = _list.position
+	_scroll.size = _list.size
+	_back.size = Vector2(92, 42)
+	_back.position = Vector2(_panel.size.x - 116, 12)
 
-	var hint := Label.new()
-	hint.text = "ESC  返回游戏"
-	hint.add_theme_font_override("font", _font)
-	hint.add_theme_font_size_override("font_size", 12)
-	hint.add_theme_color_override("font_color", Color(0.42, 0.46, 0.48, 1.0))
-	hint.position = Vector2(28.0, 300.0)
-	frame.add_child(hint)
+func _box(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = bg
+	box.border_color = border
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(radius)
+	box.content_margin_left = 18
+	return box
 
 func _restart_neighborhood() -> void:
 	close()
+	if TlaProgress.resume_level in TlaProgress.COMMUNITY_LEVELS:
+		TlaProgress.select(TlaProgress.resume_level)
 	get_tree().reload_current_scene()
 
-func _add_button(parent: VBoxContainer, text: String, cb: Callable) -> Button:
+func _add_button(parent: Control, text: String, cb: Callable) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	btn.flat = true
-	btn.focus_mode = Control.FOCUS_ALL
+	btn.custom_minimum_size.y = 48 if parent == _list else 42
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.add_theme_font_override("font", _font)
-	btn.add_theme_font_size_override("font_size", 17)
-	btn.add_theme_color_override("font_color", COL_TEXT)
-	btn.add_theme_color_override("font_hover_color", COL_BRIGHT)
-	btn.add_theme_color_override("font_pressed_color", COL_CYAN)
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		btn.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	var focus := StyleBoxFlat.new()
-	focus.draw_center = false
-	focus.set_border_width_all(1)
-	focus.border_color = Color.WHITE
-	btn.add_theme_stylebox_override("focus", focus)
-	btn.pressed.connect(cb)
+	btn.add_theme_font_size_override("font_size", 18)
+	btn.add_theme_color_override("font_color", Color("#e7e5e1"))
+	btn.add_theme_stylebox_override("normal", _box(Color("#101010"), Color("#62615e"), 21))
+	for state in ["hover", "pressed", "focus"]:
+		btn.add_theme_stylebox_override(state, _box(Color("#f0eeea"), Color.WHITE, 21))
+		btn.add_theme_color_override("font_" + state + "_color", Color("#111111"))
+	if cb.is_valid():
+		btn.pressed.connect(cb)
 	parent.add_child(btn)
 	return btn
-
-func _build_settings() -> void:
-	# 鼠标灵敏度
-	_add_slider_row("鼠标灵敏度", 0.5, 3.0, 0.05,
-		TlaConfig.perception.mouse_sensitivity / 0.0032,
-		func(v: float) -> void:
-			TlaConfig.perception.mouse_sensitivity = 0.0032 * v)
-
-	# 主音量（总线 0 = Master）
-	_add_slider_row("音量", -30.0, 0.0, 1.0,
-		AudioServer.get_bus_volume_db(0),
-		func(v: float) -> void:
-			AudioServer.set_bus_volume_db(0, v))
-
-	# 真实模式
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	_settings.add_child(row)
-	var lbl := Label.new()
-	lbl.text = "真实模式"
-	lbl.add_theme_font_override("font", _font)
-	lbl.add_theme_font_size_override("font_size", 14)
-	lbl.add_theme_color_override("font_color", COL_TEXT)
-	row.add_child(lbl)
-
-	var toggle := Button.new()
-	toggle.flat = true
-	toggle.focus_mode = Control.FOCUS_ALL
-	toggle.add_theme_font_override("font", _font)
-	toggle.add_theme_font_size_override("font_size", 14)
-	toggle.text = "ON" if TlaInjury.realism else "OFF"
-	toggle.add_theme_color_override("font_color",
-		COL_CYAN if TlaInjury.realism else COL_TEXT)
-	toggle.add_theme_color_override("font_hover_color", COL_BRIGHT)
-	toggle.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	toggle.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-	toggle.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-	toggle.pressed.connect(func() -> void:
-		var on := not TlaInjury.realism
-		TlaInjury.set_realism(on)
-		TlaProgress.set_realism(on)
-		toggle.text = "ON" if on else "OFF"
-		toggle.add_theme_color_override("font_color", COL_CYAN if on else COL_TEXT))
-	row.add_child(toggle)
-
-	_camera_motion_button = _add_button(_settings, "", _cycle_camera_motion)
-	_camera_motion_button.tooltip_text = "点击切换镜头动效：关闭、低、中、高。"
-	_camera_motion_button.focus_mode = Control.FOCUS_ALL
-	var camera_focus := StyleBoxFlat.new()
-	camera_focus.draw_center = false
-	camera_focus.border_color = COL_CYAN
-	camera_focus.set_border_width_all(1)
-	_camera_motion_button.add_theme_stylebox_override("focus", camera_focus)
-
-	var back := _add_button(_settings, "← 返回  /  BACK", _show_list)
-	back.add_theme_font_size_override("font_size", 15)
 
 func _cycle_camera_motion() -> void:
 	TlaProgress.set_camera_motion((TlaProgress.camera_motion + 1) % TlaProgress.CAMERA_MOTION_LABELS.size())
 	_camera_motion_button.text = "镜头动效    " + TlaProgress.camera_motion_label()
 
-func _add_slider_row(label_text: String, min_v: float, max_v: float, step: float,
-		value: float, cb: Callable) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	_settings.add_child(row)
-
-	var lbl := Label.new()
-	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(110.0, 0.0)
-	lbl.add_theme_font_override("font", _font)
-	lbl.add_theme_font_size_override("font_size", 14)
-	lbl.add_theme_color_override("font_color", COL_TEXT)
-	row.add_child(lbl)
-
-	var slider := HSlider.new()
-	slider.min_value = min_v
-	slider.max_value = max_v
-	slider.step = step
-	slider.value = clampf(value, min_v, max_v)
-	slider.custom_minimum_size = Vector2(190.0, 20.0)
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.value_changed.connect(cb)
-	row.add_child(slider)
-
 func _show_list() -> void:
-	_list.visible = true
-	_settings.visible = false
+	_title.text = "暂停"
+	_list.show()
+	_scroll.hide()
+	_back.hide()
 	(_list.get_child(0) as Button).grab_focus()
 
 func _show_settings() -> void:
-	_list.visible = false
-	_settings.visible = true
+	_title.text = "游戏设置"
+	_list.hide()
+	_scroll.show()
+	_back.show()
 	_camera_motion_button.text = "镜头动效    " + TlaProgress.camera_motion_label()
 	_camera_motion_button.grab_focus()
+	_scroll.scroll_vertical = 0
 
 func _go_menu() -> void:
 	# 先解暂停再换场景：留着 paused=true 换过去，主菜单会整个静止。

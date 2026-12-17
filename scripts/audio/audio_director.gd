@@ -361,7 +361,8 @@ func _on_player_died(_reason: String, kind: String) -> void:
 # 因为这段路结束了。
 func _on_level_completed(_level_id: int, _style: StringName) -> void:
 	var s: AudioStreamWAV = _one.get("arrival", null)
-	if s != null:
+	# 无窗口测试不会推进虚拟音频的播放指针，快速连换场景时会滞留上一段的声音。
+	if s != null and DisplayServer.get_name() != "headless":
 		var p := _next_voice()
 		p.stream = s
 		p.volume_db = -4.0

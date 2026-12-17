@@ -7,6 +7,9 @@ const SAVE_PATH := "user://tla_progress.cfg"
 const STORY_LEVEL: int = 100
 const NEIGHBORHOOD_LEVEL := 14
 const COMMUNITY_LEVELS: Array[int] = [14, 15, 16, 17, 18, 19, 20]
+const WEEKEND: Array[int] = [17, 18, 19, 20]
+const MIX_KEYS := ["master", "music", "ambience", "cues"]
+signal comfort_changed
 
 enum CameraMotion { OFF, LOW, MEDIUM, HIGH }
 const CAMERA_MOTION_LABELS: Array[String] = ["关闭", "低", "中", "高"]
@@ -60,6 +63,10 @@ var selected_level: int = 1
 var resume_level: int = 0
 var street_seed: int = 0
 var meal_seat := 0
+var weekend := false
+var larger_text := false
+var look_scale := 1.0
+var mix := {"master": 1.0, "music": 1.0, "ambience": 1.0, "cues": 1.0}
 var menu_motion: bool = true
 var camera_motion: int = CameraMotion.LOW:
 	set(value):
@@ -80,6 +87,26 @@ var realism: bool = false
 
 func _ready() -> void:
 	_load()
+	_apply_comfort()
+
+func _apply_comfort() -> void:
+	TlaConfig.perception.mouse_sensitivity = 0.0032 * look_scale
+	AudioBus.set_levels(mix.master, mix.music, mix.ambience, mix.cues)
+
+func set_comfort(key: String, value: float) -> void:
+	if key == "look":
+		look_scale = clampf(value, 0.5, 3.0)
+	elif key in MIX_KEYS:
+		mix[key] = clampf(value, 0.0, 1.0)
+	else:
+		return
+	_apply_comfort()
+	_save()
+
+func toggle_larger_text() -> void:
+	larger_text = not larger_text
+	_save()
+	comfort_changed.emit()
 
 func level_title(id: int) -> String:
 	const TITLES := {
@@ -107,9 +134,11 @@ func select(level_id: int) -> void:
 	selected_level = level_id
 	_save()
 
-func enter_level(level_id: int, fresh_layout: bool = false) -> void:
+func enter_level(level_id: int, fresh_layout: bool = false, weekend_start: bool = false) -> void:
 	if not playable_levels().has(level_id):
 		return
+	if fresh_layout or level_id not in WEEKEND:
+		weekend = weekend_start and level_id == WEEKEND[0]
 	var new_layout := level_id == 10 and (fresh_layout or resume_level != 10 or street_seed == 0)
 	if new_layout:
 		street_seed = maxi(1, randi())
@@ -121,8 +150,18 @@ func enter_level(level_id: int, fresh_layout: bool = false) -> void:
 		_save()
 
 func finish_route() -> void:
+	weekend = false
 	resume_level = 0
 	_save()
+
+func next_community(level_id: int) -> int:
+	# 「同一条路」单独开局时也保留原本的前后对照。
+	if level_id == 18:
+		return 19
+	var index := WEEKEND.find(level_id)
+	if weekend and index >= 0 and index + 1 < WEEKEND.size():
+		return WEEKEND[index + 1]
+	return -1
 
 func set_menu_motion(enabled: bool) -> void:
 	menu_motion = enabled
@@ -168,6 +207,11 @@ func _save() -> void:
 	cfg.set_value("progress", "resume_level", resume_level)
 	cfg.set_value("progress", "street_seed", street_seed)
 	cfg.set_value("progress", "meal_seat", meal_seat)
+	cfg.set_value("progress", "weekend", weekend)
+	cfg.set_value("settings", "larger_text", larger_text)
+	cfg.set_value("settings", "look_scale", look_scale)
+	for key in MIX_KEYS:
+		cfg.set_value("settings", key, mix[key])
 	cfg.set_value("settings", "menu_motion", menu_motion)
 	cfg.set_value("settings", "stable_camera", stable_camera)
 	cfg.set_value("settings", "camera_motion", camera_motion)
@@ -195,6 +239,11 @@ func _load() -> void:
 	resume_level = int(cfg.get_value("progress", "resume_level", legacy_resume))
 	street_seed = int(cfg.get_value("progress", "street_seed", 0))
 	meal_seat = clampi(int(cfg.get_value("progress", "meal_seat", 0)), 0, 1)
+	weekend = resume_level in WEEKEND and bool(cfg.get_value("progress", "weekend", false))
+	larger_text = bool(cfg.get_value("settings", "larger_text", false))
+	look_scale = clampf(float(cfg.get_value("settings", "look_scale", 1.0)), 0.5, 3.0)
+	for key in MIX_KEYS:
+		mix[key] = clampf(float(cfg.get_value("settings", key, 1.0)), 0.0, 1.0)
 	menu_motion = bool(cfg.get_value("settings", "menu_motion", true))
 	_load_camera_settings(cfg)
 	if not playable_levels().has(resume_level):
