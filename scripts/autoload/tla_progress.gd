@@ -64,6 +64,7 @@ var resume_level: int = 0
 var street_seed: int = 0
 var meal_seat := 0
 var weekend := false
+var _market_care: Dictionary = {}
 var larger_text := false
 var look_scale := 1.0
 var mix := {"master": 1.0, "music": 1.0, "ambience": 1.0, "cues": 1.0}
@@ -137,6 +138,8 @@ func select(level_id: int) -> void:
 func enter_level(level_id: int, fresh_layout: bool = false, weekend_start: bool = false) -> void:
 	if not playable_levels().has(level_id):
 		return
+	if fresh_layout and level_id in [15, 17]:
+		_market_care.erase(level_id)
 	if fresh_layout or level_id not in WEEKEND:
 		weekend = weekend_start and level_id == WEEKEND[0]
 	var new_layout := level_id == 10 and (fresh_layout or resume_level != 10 or street_seed == 0)
@@ -153,6 +156,22 @@ func finish_route() -> void:
 	weekend = false
 	resume_level = 0
 	_save()
+
+# 记录这一趟的游戏内支出，以较严重的一次为准，不按碰撞或重开次数叠加。
+func record_market_care(level_id: int, outcome: StringName, fee: int) -> bool:
+	if not level_id in [15, 17]:
+		return false
+	var cost := clampi(fee, 0, 100)
+	var previous := market_care(level_id)
+	if not previous.is_empty() and cost <= int(previous.get("fee", 0)):
+		return false
+	_market_care[level_id] = {"outcome": outcome, "fee": cost}
+	_save()
+	return true
+
+func market_care(level_id: int) -> Dictionary:
+	var record: Variant = _market_care.get(level_id, {})
+	return (record as Dictionary).duplicate() if record is Dictionary else {}
 
 func next_community(level_id: int) -> int:
 	# 「同一条路」单独开局时也保留原本的前后对照。
@@ -208,6 +227,7 @@ func _save() -> void:
 	cfg.set_value("progress", "street_seed", street_seed)
 	cfg.set_value("progress", "meal_seat", meal_seat)
 	cfg.set_value("progress", "weekend", weekend)
+	cfg.set_value("progress", "market_care", _market_care)
 	cfg.set_value("settings", "larger_text", larger_text)
 	cfg.set_value("settings", "look_scale", look_scale)
 	for key in MIX_KEYS:
@@ -240,6 +260,8 @@ func _load() -> void:
 	street_seed = int(cfg.get_value("progress", "street_seed", 0))
 	meal_seat = clampi(int(cfg.get_value("progress", "meal_seat", 0)), 0, 1)
 	weekend = resume_level in WEEKEND and bool(cfg.get_value("progress", "weekend", false))
+	var saved_care: Variant = cfg.get_value("progress", "market_care", {})
+	_market_care = saved_care if saved_care is Dictionary else {}
 	larger_text = bool(cfg.get_value("settings", "larger_text", false))
 	look_scale = clampf(float(cfg.get_value("settings", "look_scale", 1.0)), 0.5, 3.0)
 	for key in MIX_KEYS:

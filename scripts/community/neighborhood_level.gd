@@ -53,6 +53,9 @@ var appointment_outcome: StringName = &""
 var errand := ""
 var _wrong_goods := false
 var _warned_awning := false
+var _market_care_stage: StringName = &""
+var _market_aid_point: TouchPlate
+var _market_aid_offered := false
 var _asked := {}
 var _directions := {}
 var _trip_meters := 0.0
@@ -75,6 +78,8 @@ func build() -> void:
 	_last_step = start
 	if is_instance_valid(perception.player):
 		perception.player.guard_enabled = true
+		if _needs_food():
+			perception.player.market_accident.connect(_on_market_accident)
 	_safe_position = start
 	_build_ground()
 	for building: Dictionary in layout.data["buildings"]:
@@ -84,9 +89,16 @@ func build() -> void:
 	_build_roadworks()
 	for row: Dictionary in layout.data.get("upper_obstacles", []):
 		var extent: Array = row.size
+		var material_id := StringName(row.get("material", "metal"))
 		var obstacle := _add_structure(row.label, Layout.point(row.position, row.height),
-			Vector3(extent[0], extent[1], extent[2]), &"metal")
+			Vector3(extent[0], extent[1], extent[2]), material_id)
 		obstacle.set_meta("upper_hazard", row.label)
+		if row.has("sprint_impact_zone"):
+			obstacle.set_meta("sprint_impact_zone", StringName(row.sprint_impact_zone))
+		if row.has("support"):
+			var underside := float(row.height) - float(extent[1]) * 0.5
+			_add_structure("木架侧脚", Layout.point(row.support, underside * 0.5),
+				Vector3(0.22, underside, 0.40), material_id)
 	for prop: Dictionary in layout.data.get("props", []):
 		_build_prop(prop)
 	for row: Dictionary in layout.data["points"]:
@@ -180,6 +192,8 @@ func _build_landmark(row: Dictionary) -> void:
 	var body := _add_structure(row["label"], Layout.point(row["position"], size.y * 0.5), size,
 		StringName(row["material"]))
 	register_landmark(body, StringName(row["id"]), row["label"], _region_name(body.global_position))
+	if _needs_food() and row.has("sprint_impact_zone"):
+		body.set_meta("sprint_impact_zone", StringName(row.sprint_impact_zone))
 	if row.get("seat", false):
 		var seat := Seat.new()
 		add_child(seat)
@@ -359,12 +373,69 @@ func _doorstep() -> void:
 	else:
 		_checkout_item.deliver()
 		perception.player.set_shopping_bag(false)
-		finish_task("回到家，姐姐接过了菜。她还记得我们说好的，今晚她洗碗。" if errand == "saturday"
-			else "钥匙挂回老地方。豆腐切小块，姐姐喜欢多放一点胡椒。")
+		var care_line := _market_family_line()
+		if not care_line.is_empty():
+			finish_task(care_line)
+		else:
+			finish_task("回到家，姐姐接过了菜。她还记得我们说好的，今晚她洗碗。" if errand == "saturday"
+				else "钥匙挂回老地方。豆腐切小块，姐姐喜欢多放一点胡椒。")
+
+# 玩家决定是否求助。只有真的摔倒、或第三次撞头才开启这段。
+func _on_market_accident(zone: StringName, severe: bool) -> void:
+	if completed or not _needs_food():
+		return
+	if severe and zone == &"head" and _market_care_stage != &"head_check":
+		_market_care_stage = &"head_check"
+		TlaProgress.record_market_care(level_id, &"head_check", 68)
+		answer("这趟先到这里。爸爸：别急着起来，我来接你。检查费记在家里账上。", 4.0)
+		if get_parent().has_method("fail_market_route"):
+			get_parent().call_deferred("fail_market_route")
+		elif is_instance_valid(perception.player):
+			perception.player.reset_market_accidents()
+	elif zone == &"trip" and _market_care_stage == &"":
+		_market_care_stage = &"tripped"
+		_add_market_aid.call_deferred()
+		TlaEvents.tactile_feedback.emit("可以沿凸条回北门，去门外值班台问人；也可以先把菜带回家。")
+
+func _add_market_aid() -> void:
+	if not is_instance_valid(_market_aid_point) and not completed and _market_care_stage == &"tripped":
+		_market_aid_point = sign_at("市场北门值班台", Vector3(28.40, 1.10, 72.80),
+			"和值班员谈谈", _ask_market_aid)
+
+func _ask_market_aid() -> void:
+	if _market_care_stage == &"checked":
+		answer("值班员：已经记在家里那张账上了，不用再付。")
+		return
+	if _market_care_stage != &"tripped":
+		return
+	if not _market_aid_offered:
+		_market_aid_offered = true
+		var confirm_hint := "再点「互动」" if TlaInput.touch_enabled() else "再按 E"
+		answer("值班员：要联系社区诊所来看看，可以%s。检查费 28 元。想先回家，也不用登记。" % confirm_hint, 5.0)
+		return
+	_market_care_stage = &"checked"
+	TlaProgress.record_market_care(level_id, &"check", 28)
+	answer("值班员：诊所来过了。妈妈说你可以按自己的步子走，有事再叫她。", 4.5)
+
+func _market_family_line() -> String:
+	if _market_care_stage == &"tripped":
+		TlaProgress.record_market_care(level_id, &"home", 0)
+	var record := TlaProgress.market_care(level_id)
+	match StringName(record.get("outcome", "")):
+		&"head_check":
+			return "妈妈：菜带回来了。上回的检查费 68 元记好了。下次要我陪到市场，还是你自己走？"
+		&"check":
+			return "回到家，妈妈接过菜：检查费 28 元记下了。你先歇会儿，锅我来开。"
+		&"home":
+			return "妈妈接过菜：不用急着说没事。你要我陪你，还是先坐一会儿？"
+	return ""
 
 func _market_entrance() -> void:
-	answer("北门进来，摊边的遮棚有点低。沿凸条走，靠近横杆时可按住 B 护住上身。" if _needs_food()
-		else "菜市场。嘈杂的是主门，贴西侧也能进。")
+	if not _needs_food():
+		answer("菜市场。嘈杂的是主门，贴西侧也能进。")
+		return
+	var guard_hint := "按住「护身」" if TlaInput.touch_enabled() else "按住 B"
+	answer("进门直走，沿凸条更宽。东侧摊边有遮棚、架沿和空筐。高处可%s护身，脚下先扫探。" % guard_hint, 5.0)
 
 func _dry_goods() -> void:
 	if _checkout_item != null:
@@ -428,7 +499,7 @@ func _visit_desk() -> void:
 	elif remaining <= 0.0:
 		_offered_reschedule = true
 		_thought_note = "这次时段过了。朝登记台再按 E，就能改到明早。"
-		answer("前台：这次登记时段已经过了。我们可以改到明早，再按 E 确认。", 4.9)
+		answer("我把资料往前一递，才听见前台叫了下一个号。前台：这次晚了一点，没关系。再按 E，可改到明早。", 4.9)
 	else:
 		appointment_outcome = &"on_time"
 		_finish_registration("前台：资料收到了。下次还从这边进。")
@@ -539,6 +610,8 @@ func information() -> String:
 				Vector2(perception.player.global_position.x, perception.player.global_position.z)):
 			return INTRO.delivery + "\n退回巷口，沿屋外凸条绕行。也可朝告示按 E 摸读。"
 		return INTRO.delivery
+	if _market_care_stage == &"tripped":
+		parcel += "\n可去市场北门外和值班员谈谈，或回家告诉家人。"
 	if _needs_food() and (errand == "shopping" or not appointment_outcome.is_empty()):
 		return _food_goal() + parcel
 	if errand == "saturday":
@@ -697,7 +770,8 @@ func _tick_trip(delta: float, at: Vector2) -> void:
 		_notice_roadworks()
 	if not _warned_awning and _needs_food() and at.distance_to(Vector2(28.7, 76.9)) < 3.8:
 		_warned_awning = true
-		answer("摊主：当心头顶横杆！按住 B 抬臂，贴盲道一侧绕就行。")
+		var guard_hint := "按住「护身」" if TlaInput.touch_enabled() else "按住 B"
+		answer("摊主：东侧摊边有遮棚横杆和空筐。沿凸条能绕；进摊边先慢走，%s护身。" % guard_hint, 4.5)
 	if not _took_document or not appointment_outcome.is_empty():
 		return
 	if not _left_home and at.x > 24.6 and at.x < 29.8 and at.y > 10.5 and at.y < 15.0:
@@ -707,7 +781,7 @@ func _tick_trip(delta: float, at: Vector2) -> void:
 	tick_appointment(delta)
 	if not _time_warned and remaining <= float(layout.data["appointment"]["warning_seconds"]):
 		_time_warned = true
-		answer("这次登记快到点了。照自己的步子走，来不及就在前台改约。", 4.1)
+		answer("快到点了。我手里这袋资料都捏皱了。赶得上就登记，赶不上也能改约。", 4.1)
 
 func _contacted_work_barrier() -> bool:
 	var player := perception.player

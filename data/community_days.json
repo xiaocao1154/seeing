@@ -33,7 +33,10 @@
       ],
       "audio_zones":[{"id":"market_queue","position":[19,70.5],"stream":"res://assets/audio/ambience.wav","db":-26,"range":13}],
       "points":[{"id":"alternate_goods","label":"赶集日的干货摊","position":[19.6,83.6],"height":1.05}],
-      "upper_obstacles":[{"id":"awning","label":"摊位伸出的遮棚横杆","position":[28.7,76.9],"size":[2.1,0.3,0.34],"height":1.52}]
+      "upper_obstacles":[
+        {"id":"awning","label":"摊位伸出的遮棚横杆","position":[28.7,76.9],"size":[2.1,0.3,0.34],"height":1.52,"sprint_impact_zone":"head"},
+        {"id":"counter_lip","label":"摊位伸出的木架沿","position":[29.45,78.6],"size":[1.46,0.20,0.48],"height":1.19,"material":"wood","sprint_impact_zone":"chest","support":[30.18,78.6]}
+      ]
     },
     "delivery": {
       "points":[{"id":"lunch_drop","label":"老周的饭盒架","position":[50.6,30.55],"height":1.15}]

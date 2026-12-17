@@ -79,7 +79,7 @@
     {"id":"clinic_rail","label":"诊所走廊右侧金属扶栏","position":[89,23.9],"size":[5.3,0.94,0.3],"material":"metal","region":"clinic_hall"},
     {"id":"clinic_corner","label":"健康中心门外短柱","position":[80.15,25.25],"size":[0.42,1.05,0.42],"material":"concrete","region":"clinic_walk"},
     {"id":"market_rail","label":"市场内木制导向栏","position":[24.65,78.6],"size":[0.32,0.92,4],"material":"wood","region":"market_hall"},
-    {"id":"market_low_crate","label":"摊区低空筐","position":[29.8,80.8],"size":[1.2,0.34,0.78],"material":"wood","region":"market_hall"},
+    {"id":"market_low_crate","label":"摊区低空筐","position":[29.8,80.8],"size":[1.2,0.34,0.78],"material":"wood","region":"market_hall","sprint_impact_zone":"trip"},
     {"id":"park_wall","label":"公园石花坛边","position":[115,36],"size":[4.2,0.67,0.66],"material":"concrete","region":"park"},
     {"id":"bus_rail","label":"公交候车栏杆","position":[109,67.8],"size":[4.4,0.9,0.36],"material":"metal","region":"bus"},
     {"id":"shop_wall","label":"杂货店橡木货架","position":[85,90.6],"size":[5.4,1.1,0.7],"material":"wood","region":"shop_hall"},
