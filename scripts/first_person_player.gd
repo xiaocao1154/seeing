@@ -432,6 +432,13 @@ func _check_slice_impact(pre_vel: Vector3, walk_speed: float) -> bool:
 			if not _sprinting or into < walk_speed * 1.04:
 				if guarding and normal.dot(global_basis.z) > 0.5 and zone != &"trip":
 					TlaEvents.tactile_feedback.emit("前臂碰到障碍。停一下，找能绕开的边。")
+				else:
+					match zone:
+						&"head": TlaEvents.tactile_feedback.emit("额前擦到了横杆。")
+						&"chest": TlaEvents.tactile_feedback.emit("胸前抵到了架沿。")
+						&"trip": TlaEvents.tactile_feedback.emit("脚尖碰到了低筐。")
+				# 轻触只提示，沿用同一碰撞体的去重，不触发受伤事件。
+				TlaEvents.market_contact.emit(zone)
 			else:
 				_apply_slice_impact(zone)
 		# Never on the same tick fall through to legacy wall/upper hazard/trip.

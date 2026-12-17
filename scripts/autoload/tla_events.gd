@@ -38,6 +38,7 @@ signal goal_changed(text)
 #   kind: "wall" | "trip" | "vehicle"
 #   severity: 0..1，冲击强度
 signal impact_hit(kind, severity)
+signal market_contact(zone: StringName)
 # 摸读开始：手指碰到触摸牌的那一刻。
 # 这是"停下来读"唯一的声音证据，玩家靠它确认"我摸到东西了"。
 signal touch_read_started()

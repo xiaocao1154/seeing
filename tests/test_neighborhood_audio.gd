@@ -28,8 +28,13 @@ func _run() -> void:
 	add_child(_street)
 	_sound = Sound.new()
 	add_child(_sound)
+	# 公开源码没有发行包内的市场录音。只在测试场景中用现有的可定位循环音检查混音。
+	var sample := "life/market_murmur.wav"
+	if not ResourceLoader.exists("res://assets/audio/" + sample):
+		sample = "vehicle_car.wav"
+		print("公开源码使用车辆循环音测试总线和遮挡，未测试发行包市场录音。")
 	_sound.setup(_street, [
-		{"id": "market", "position": [0.0, 6.0], "stream": "life/market_murmur.wav",
+		{"id": "market", "position": [0.0, 6.0], "stream": sample,
 			"db": -24.0, "range": 17.0, "height": 1.3},
 		{"id": "park", "position": [0.0, 30.0], "stream": "res://assets/audio/ambience.wav",
 			"db": -36.0, "range": 13.0},
@@ -78,7 +83,7 @@ func _run() -> void:
 func _run_live_audio(market: AudioStreamPlayer3D, park: AudioStreamPlayer3D) -> void:
 	var world := AudioServer.get_bus_index(AudioBus.BUS_ZONES)
 	_expect(market.playing and AudioServer.get_bus_peak_volume_left_db(world, 0) > -65.0,
-		"真实 Windows 混音有近处市场声")
+		"实际混音有近处测试声源")
 	var reverb_bus := AudioServer.get_bus_index(AudioBus.BUS_VERB)
 	_expect(AudioServer.get_bus_peak_volume_left_db(reverb_bus, 0) > -68.0,
 		"实际世界声音经过空间混响总线")

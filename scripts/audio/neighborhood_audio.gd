@@ -19,6 +19,9 @@ var _mix_from := {}
 var _occlusion_left := 0.0
 var _playback_available := false
 var _ending := false
+var _crates: AudioStreamPlayer3D
+var _knock_wait := 0.0
+var _second_knock := false
 
 func setup(street: StreetPerception, zones: Array) -> void:
 	_street = street
@@ -65,6 +68,42 @@ func setup(street: StreetPerception, zones: Array) -> void:
 			"phase": (String(id).hash() % 997) / 997.0 * stream.get_length() * 0.98,
 		}
 
+func place_produce_crates(at: Vector3) -> void:
+	if not _playback_available:
+		return
+	_crates = AudioStreamPlayer3D.new()
+	_crates.name = "ProduceCrates"
+	_crates.stream = preload("res://assets/audio/strike_wood_light_1.wav")
+	_crates.bus = AudioBus.BUS_WORLD
+	_crates.set_meta("orientation_hint", "菜摊上木筐碰了两下")
+	_crates.max_distance = 16.0
+	_crates.unit_size = 5.0
+	_crates.max_db = -9.0
+	add_child(_crates)
+	_crates.global_position = at
+
+# 摊主整理菜筐，声源固定在摊前。留出安静的间隔，便于听脚步和探杖。
+func _tick_crates(inside: bool, ear: Vector3, elapsed: float) -> void:
+	if _crates == null:
+		return
+	if not inside:
+		if _crates.playing:
+			_crates.stop()
+		_second_knock = false
+		_knock_wait = 0.45
+		return
+	_knock_wait -= elapsed
+	if _knock_wait > 0.0:
+		return
+	_knock_wait = 3.2 if _second_knock else 0.34
+	if ear.distance_to(_crates.global_position) < _crates.max_distance:
+		var clear := _street.can_reach(ear, _crates.global_position)
+		_crates.volume_db = (-13.0 if _second_knock else -10.0) - (0.0 if clear else MAX_OCCLUSION_DB)
+		_crates.attenuation_filter_cutoff_hz = 5000.0 if clear else 1500.0
+		_crates.pitch_scale = 1.08 if _second_knock else 0.96
+		_crates.play()
+	_second_knock = not _second_knock
+
 func update_listener(region: Dictionary, elapsed: float) -> void:
 	if _ending or not is_instance_valid(_street) or not is_instance_valid(_street.player):
 		return
@@ -77,6 +116,7 @@ func update_listener(region: Dictionary, elapsed: float) -> void:
 	if not _playback_available:
 		return
 	var ear := _street.player.head_camera.global_position
+	_tick_crates(region.get("id", "") == "market_hall", ear, elapsed)
 	_occlusion_left -= elapsed
 	var check_walls := _occlusion_left <= 0.0
 	if check_walls:
@@ -139,6 +179,8 @@ func _fade_on_finish(_level_id: int, _style: StringName) -> void:
 	if _ending:
 		return
 	_ending = true
+	if _crates != null:
+		_crates.stop()
 	for source in _sources.values():
 		var player := source["player"] as AudioStreamPlayer3D
 		if player.playing:

@@ -121,6 +121,7 @@ func _ready() -> void:
 	TlaEvents.conduction_finished.connect(_on_conduction_finished)
 	TlaEvents.footstep.connect(_on_footstep)
 	TlaEvents.impact_hit.connect(_on_impact)
+	TlaEvents.market_contact.connect(_on_market_contact)
 	TlaEvents.touch_read_started.connect(_on_touch_read)
 	TlaEvents.latch_operated.connect(_on_latch)
 	TlaEvents.glass_knocked.connect(_on_glass_knocked)
@@ -278,12 +279,20 @@ func _on_impact(kind: String, severity: float) -> void:
 		return
 	_last_impact_msec = now
 	var key := "trip" if kind == "trip" else ("impact_heavy" if kind == "market_head" or severity > 0.6 else "impact_light")
+	_play_contact(key, -1.0)
+
+func _on_market_contact(zone: StringName) -> void:
+	# 轻触与跑撞使用相同的部位音色，但不占用冲撞的冷却时间。
+	var key := "trip" if zone == &"trip" else ("impact_heavy" if zone == &"head" else "impact_light")
+	_play_contact(key, -12.0)
+
+func _play_contact(key: String, gain_db: float) -> void:
 	var s: AudioStreamWAV = _one.get(key, null)
 	if s == null:
 		return
 	var p := _next_voice()
 	p.stream = s
-	p.volume_db = linear_to_db(maxf(_hearing, 0.1)) - 1.0
+	p.volume_db = linear_to_db(maxf(_hearing, 0.1)) + gain_db
 	p.pitch_scale = randf_range(0.94, 1.06)
 	p.play()
 

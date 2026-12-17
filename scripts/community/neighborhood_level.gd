@@ -110,6 +110,8 @@ func build() -> void:
 	_sound = Sound.new()
 	add_child(_sound)
 	_sound.setup(perception, layout.data["audio_zones"])
+	if _needs_food():
+		_sound.place_produce_crates(Layout.point(points["market_stall"]["position"], 1.1))
 	_orientation = Orientation.new()
 	add_child(_orientation)
 	_orientation.setup(perception, _remembered_landmark)
@@ -435,7 +437,7 @@ func _market_entrance() -> void:
 		answer("菜市场。嘈杂的是主门，贴西侧也能进。")
 		return
 	var guard_hint := "按住「护身」" if TlaInput.touch_enabled() else "按住 B"
-	answer("进门直走，沿凸条更宽。东侧摊边有遮棚、架沿和空筐。高处可%s护身，脚下先扫探。" % guard_hint, 5.0)
+	answer("沿凸条进，听菜摊的木筐响两下。东侧有遮棚、架沿和空筐。%s护身，脚下先扫探。" % guard_hint, 5.0)
 
 func _dry_goods() -> void:
 	if _checkout_item != null:
