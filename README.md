@@ -2,7 +2,15 @@
 
 从停运的电梯旁出发，沿着墙边、脚下的凸条和街上的声音，走回自己熟悉的社区。
 
-**[下载游戏](https://github.com/xiaocao1154/seeing/releases)** · 选 v5.0-rc.1 的附件。电脑下载 Windows 压缩包，全部解压后双击 `Seeing.exe`。安卓手机下载 ARM 版 `.apk`，横屏游玩。Web 压缩包供本地 HTTP 测试。苹果手机不能安装 APK。建议戴耳机，从较低音量开始。
+**[下载已打包的 Windows 试玩版](https://github.com/xiaocao1154/seeing/releases/download/v5.0-preview.2/Seeing-Windows-x64-v5.0-preview.2.zip)** · [网页测试包和校验文件](https://github.com/xiaocao1154/seeing/releases/tag/v5.0-preview.2)。这两个包都是上一版，未包含本分支的轻碰声和菜摊木筐双响。
+
+## 试玩本分支的周六市场
+
+1. [下载本分支源码](https://github.com/xiaocao1154/seeing/archive/refs/heads/codex/market-playtest.zip)，把整个压缩包解压到可写目录。
+2. Windows 64 位电脑使用 [Godot 4.3 标准版](https://godotengine.org/download/archive/4.3-stable/)。将解压出的 `Godot_v4.3-stable_win64.exe` 放到 `project.godot` 旁边。已有环境变量 `GODOT4` 指向该程序也可以。
+3. 双击 **双击试玩周六市场.bat**。首次打开会导入资源。进入周六家门口后按 E 拿资料，先去市场或先办登记都行。这个入口不会保存正式进度。
+
+建议戴耳机，从较低音量开始。进市场后听摊主整理菜筐的两下轻响，沿凸条慢走，按住 Q 专注聆听。想从第一章开始，可以用 Godot 打开项目，按 F5 进入主菜单。
 
 ## 第一次来
 
@@ -44,4 +52,4 @@
 
 ## 协作进度
 
-[迁移说明](docs/PORTING.md) 列出了关卡入口、地图、打包方法和测试命令。项目保留 23 个可选关卡与情境。安卓已验签，触控经过模拟和浏览器检查。实体手机帧率、耳机定位和镜头舒适度仍需试玩反馈。
+[迁移说明](docs/PORTING.md) 列出了关卡入口、地图、打包方法和测试命令。项目保留 23 个可选关卡与情境。本分支未发布安卓安装包，触控经过模拟和浏览器检查。实体手机帧率、耳机定位和镜头舒适度仍需试玩反馈。
