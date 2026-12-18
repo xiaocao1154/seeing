@@ -2,11 +2,13 @@
 
 从停运的电梯旁出发，沿着墙边、脚下的凸条和街上的声音，走回自己熟悉的社区。
 
+**像素菜单本地预览** · 用 Godot 4.3 导入此分支并按 F5 打开。周六直达入口会跳过菜单。按 J 轻敲，按 K 和楼上打个招呼，或点画面上的盲杖和商店。[本地试玩说明](docs/PIXEL_MENU.md)
+
 **[下载已打包的 Windows 试玩版](https://github.com/xiaocao1154/seeing/releases/download/v5.0-preview.2/Seeing-Windows-x64-v5.0-preview.2.zip)** · [网页测试包和校验文件](https://github.com/xiaocao1154/seeing/releases/tag/v5.0-preview.2)。这两个包都是上一版，未包含本分支的轻碰声和菜摊木筐双响。
 
-## 试玩本分支的周六市场
+## 试玩旧分支的周六市场
 
-1. [下载本分支源码](https://github.com/xiaocao1154/seeing/archive/refs/heads/codex/market-playtest.zip)，把整个压缩包解压到可写目录。
+1. [下载市场试玩分支源码](https://github.com/xiaocao1154/seeing/archive/refs/heads/codex/market-playtest.zip)，把整个压缩包解压到可写目录。
 2. Windows 64 位电脑使用 [Godot 4.3 标准版](https://godotengine.org/download/archive/4.3-stable/)。将解压出的 `Godot_v4.3-stable_win64.exe` 放到 `project.godot` 旁边。已有环境变量 `GODOT4` 指向该程序也可以。
 3. 双击 **双击试玩周六市场.bat**。首次打开会导入资源。进入周六家门口后按 E 拿资料，先去市场或先办登记都行。这个入口不会保存正式进度。
 
@@ -46,7 +48,7 @@
 
 ## 开发与致谢
 
-开发和创作由小草负责。谢谢参与课堂展示和试玩的老师、同学。游戏使用 Godot 4.3、Noto Sans SC 字体和项目原有音效。过街提示与市场底声按 Soundza 标准许可嵌入成品，不作为素材单独提供。公开工程使用现有提示音和底声替代，菜单使用程序绘制的走廊与剪影。引擎和字体的许可随包附上。
+开发和创作由小草负责。谢谢参与课堂展示和试玩的老师、同学。游戏使用 Godot 4.3、Noto Sans SC 字体和项目原有音效。过街提示与市场底声按 Soundza 标准许可嵌入成品，不作为素材单独提供。公开工程使用现有提示音和底声替代，主菜单使用程序绘制的傍晚街景与 Fusion Pixel Font。引擎和字体的许可随包附上。
 
 下载源码后，用 Godot 4.3 导入 `project.godot`，等待首次导入完成，按 F5 运行。欢迎在 Issues 里附上关卡、操作、设备和遇到的问题。请勿上传包含个人信息的存档。
 

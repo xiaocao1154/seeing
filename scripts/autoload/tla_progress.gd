@@ -69,6 +69,10 @@ var larger_text := false
 var look_scale := 1.0
 var mix := {"master": 1.0, "music": 1.0, "ambience": 1.0, "cues": 1.0}
 var menu_motion: bool = true
+var menu_volume := 0.85
+var menu_weather := 0
+var menu_pixel := true
+var menu_contrast := false
 var camera_motion: int = CameraMotion.LOW:
 	set(value):
 		camera_motion = clampi(value, CameraMotion.OFF, CameraMotion.HIGH)
@@ -182,6 +186,13 @@ func next_community(level_id: int) -> int:
 		return WEEKEND[index + 1]
 	return -1
 
+func set_menu_options(volume:float, weather:int, pixel:bool, contrast:bool) -> void:
+	menu_volume = clampf(volume, 0.0, 1.0)
+	menu_weather = clampi(weather, 0, 2)
+	menu_pixel = pixel
+	menu_contrast = contrast
+	_save()
+
 func set_menu_motion(enabled: bool) -> void:
 	menu_motion = enabled
 	_save()
@@ -233,6 +244,10 @@ func _save() -> void:
 	for key in MIX_KEYS:
 		cfg.set_value("settings", key, mix[key])
 	cfg.set_value("settings", "menu_motion", menu_motion)
+	cfg.set_value("settings", "menu_volume", menu_volume)
+	cfg.set_value("settings", "menu_weather", menu_weather)
+	cfg.set_value("settings", "menu_pixel", menu_pixel)
+	cfg.set_value("settings", "menu_contrast", menu_contrast)
 	cfg.set_value("settings", "stable_camera", stable_camera)
 	cfg.set_value("settings", "camera_motion", camera_motion)
 	cfg.set_value("settings", "center_dot", center_dot)
@@ -267,6 +282,10 @@ func _load() -> void:
 	for key in MIX_KEYS:
 		mix[key] = clampf(float(cfg.get_value("settings", key, 1.0)), 0.0, 1.0)
 	menu_motion = bool(cfg.get_value("settings", "menu_motion", true))
+	menu_volume = clampf(float(cfg.get_value("settings", "menu_volume", 0.85)), 0.0, 1.0)
+	menu_weather = clampi(int(cfg.get_value("settings", "menu_weather", 0)), 0, 2)
+	menu_pixel = bool(cfg.get_value("settings", "menu_pixel", true))
+	menu_contrast = bool(cfg.get_value("settings", "menu_contrast", false))
 	_load_camera_settings(cfg)
 	if not playable_levels().has(resume_level):
 		resume_level = 0

@@ -11,7 +11,7 @@ class_name MenuAudio
 #   3) 确认时的一次盲杖点地——这是整个游戏的核心动词，开场就该出现一次
 
 const AUDIO_DIR: String = "res://assets/audio/"
-const AMB_DB: float = -34.0
+const AMB_DB: float = -25.0
 const MENU_MUSIC := "res://assets/audio/menu/Stillness_at_the_Window.mp3"
 const MENU_MUSIC_DB := -21.0
 
@@ -19,6 +19,10 @@ var _amb: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
 var _tick_stream: AudioStreamWAV
 var _confirm_stream: AudioStreamWAV
+var _back_stream: AudioStreamWAV
+var _cat_stream: AudioStreamWAV
+var _shop_stream: AudioStreamWAV
+var _last_sound := -1000
 var _amb_tween: Tween
 var _leaving := false
 
@@ -32,9 +36,12 @@ func _ready() -> void:
 
 	_sfx = AudioStreamPlayer.new()
 	_sfx.name = "MenuSfx"
-	_sfx.bus = AudioBus.BUS_SFX
+	_sfx.bus = &"Master" # 菜单音效与关卡脚步音量分开，仍服从总音量。
 	add_child(_sfx)
 
+	_back_stream = _try_load("touch_read.wav")
+	_cat_stream = _try_load("chime.wav")
+	_shop_stream = _try_load("latch.wav")
 	_amb = AudioStreamPlayer.new()
 	_amb.name = "MenuAmb"
 	_amb.bus = AudioBus.BUS_MUSIC
@@ -43,7 +50,7 @@ func _ready() -> void:
 		music.loop = true
 		_amb.stream = music
 	else:
-		_amb.stream = _try_load("ambience.wav")
+		_amb.stream = preload("res://scripts/audio/loop_playback.gd").load_wave(AUDIO_DIR + "ambience.wav")
 	_amb.volume_db = -60.0
 	add_child(_amb)
 
@@ -64,7 +71,9 @@ func _ready() -> void:
 	var d := Timer.new()
 	d.wait_time = 0.9
 	d.one_shot = true
-	d.timeout.connect(func() -> void: _play(_confirm_stream, -13.0, 0.92))
+	d.timeout.connect(func() -> void:
+		if _last_sound < 0:
+			_play(_confirm_stream, -13.0, 0.92))
 	add_child(d)
 	d.start()
 
@@ -89,18 +98,40 @@ func fade_out(duration: float) -> void:
 	_amb_tween.tween_property(_amb, "volume_db", -60.0, duration)
 	_amb_tween.tween_callback(_amb.stop)
 
-# 菜单项切换：极轻、极短。目的是"你动了"，不是"音效很好听"。
+# 按键移动和页面初始焦点不能盖掉确认声。
 func tick() -> void:
-	_play(_tick_stream, -26.0, randf_range(1.52, 1.68))
+	if Time.get_ticks_msec() - _last_sound >= 95:
+		_play(_tick_stream, -12.0, 1.28)
+
+func silence() -> void:
+	_sfx.stop()
 
 func confirm() -> void:
-	_play(_confirm_stream, -11.0, randf_range(0.97, 1.03))
+	_play(_confirm_stream, -6.0, 1.0)
+
+func window() -> void:
+	_play(_shop_stream, -8.0, 1.0)
+
+func back() -> void:
+	_play(_back_stream, -8.0, 0.9)
+
+func tap(secret:bool) -> void:
+	_play(_confirm_stream, -5.0, 0.85)
+	if secret:
+		get_tree().create_timer(0.23).timeout.connect(_answer)
+
+func _answer() -> void:
+	_play(_cat_stream, -10.0, 1.2)
 
 func _play(stream: AudioStreamWAV, db: float, pitch: float) -> void:
-	if stream == null or _sfx == null or DisplayServer.get_name() == "headless":
+	if _leaving or stream == null or _sfx == null or DisplayServer.get_name() == "headless":
+		return
+	_last_sound = Time.get_ticks_msec()
+	if TlaProgress.menu_volume <= 0.0:
+		_sfx.stop()
 		return
 	_sfx.stream = stream
-	_sfx.volume_db = db
+	_sfx.volume_db = db + linear_to_db(TlaProgress.menu_volume)
 	_sfx.pitch_scale = pitch
 	_sfx.play()
 

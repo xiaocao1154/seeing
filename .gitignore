@@ -10,3 +10,6 @@
 *.pck
 *.exe
 *.log
+
+/assets/audio/menu/Stillness_at_the_Window.mp3
+/assets/audio/menu/Stillness_at_the_Window.mp3.import
