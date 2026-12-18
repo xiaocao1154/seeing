@@ -72,6 +72,8 @@ var menu_motion: bool = true
 var menu_volume := 0.85
 var menu_weather := 0
 var menu_pixel := true
+var menu_track := 0
+var menu_paused := false
 var menu_contrast := false
 var camera_motion: int = CameraMotion.LOW:
 	set(value):
@@ -193,6 +195,11 @@ func set_menu_options(volume:float, weather:int, pixel:bool, contrast:bool) -> v
 	menu_contrast = contrast
 	_save()
 
+func set_radio(track:int, paused:bool) -> void:
+	menu_track = clampi(track,0,1)
+	menu_paused = paused
+	_save()
+
 func set_menu_motion(enabled: bool) -> void:
 	menu_motion = enabled
 	_save()
@@ -243,6 +250,8 @@ func _save() -> void:
 	cfg.set_value("settings", "look_scale", look_scale)
 	for key in MIX_KEYS:
 		cfg.set_value("settings", key, mix[key])
+	cfg.set_value("settings", "menu_track", menu_track)
+	cfg.set_value("settings", "menu_paused", menu_paused)
 	cfg.set_value("settings", "menu_motion", menu_motion)
 	cfg.set_value("settings", "menu_volume", menu_volume)
 	cfg.set_value("settings", "menu_weather", menu_weather)
@@ -281,6 +290,8 @@ func _load() -> void:
 	look_scale = clampf(float(cfg.get_value("settings", "look_scale", 1.0)), 0.5, 3.0)
 	for key in MIX_KEYS:
 		mix[key] = clampf(float(cfg.get_value("settings", key, 1.0)), 0.0, 1.0)
+	menu_track = clampi(int(cfg.get_value("settings","menu_track",0)),0,1)
+	menu_paused = bool(cfg.get_value("settings","menu_paused",false))
 	menu_motion = bool(cfg.get_value("settings", "menu_motion", true))
 	menu_volume = clampf(float(cfg.get_value("settings", "menu_volume", 0.85)), 0.0, 1.0)
 	menu_weather = clampi(int(cfg.get_value("settings", "menu_weather", 0)), 0, 2)

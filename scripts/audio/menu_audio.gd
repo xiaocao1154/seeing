@@ -1,20 +1,17 @@
 extends Node
 class_name MenuAudio
 
-# 主菜单的声音。
-#
-# 为什么必须做：这是一个关于"听"的游戏。玩家双击图标，看到的是一片黑底细线，
-# 如果耳朵里也是完全的静音，第一反应不是"这是设计"，而是"音频坏了"。
-# 菜单音乐随菜单节点销毁，进入关卡后只保留游戏本身的感知声音。
-#   1) 菜单主题曲，缺少文件时沿用低音量的环境底声
-#   2) 菜单项切换时的一声轻响（确认"你移动了"，而不是"页面重绘了"）
-#   3) 确认时的一次盲杖点地——这是整个游戏的核心动词，开场就该出现一次
-
-const AUDIO_DIR: String = "res://assets/audio/"
-const AMB_DB: float = -25.0
-const MENU_MUSIC := "res://assets/audio/menu/Stillness_at_the_Window.mp3"
-const MENU_MUSIC_DB := -21.0
-
+# 菜单独占播放器，进入关卡后整个节点释放。旧曲仅本地提供。
+const AUDIO_DIR := "res://assets/audio/"
+const PIANO := AUDIO_DIR + "menu/Meditation_Impromptu_01.mp3"
+const ORIGINAL := AUDIO_DIR + "menu/Stillness_at_the_Window.mp3"
+# 两份源文件的综合响度为 -23.3 / -11.7 LUFS，默认听感取较轻的约 -40 LUFS。
+const TRACKS := [
+	{"path":PIANO, "title":"冥想即兴曲", "name":"Meditation Impromptu 01", "author":"Kevin MacLeod", "gain":-16.7},
+	{"path":ORIGINAL, "title":"窗边的静谧", "name":"Stillness at the Window", "author":"原菜单音乐", "gain":-28.3},
+]
+var track := 0
+var _switching := false
 var _amb: AudioStreamPlayer
 var _sfx: AudioStreamPlayer
 var _tick_stream: AudioStreamWAV
@@ -45,12 +42,8 @@ func _ready() -> void:
 	_amb = AudioStreamPlayer.new()
 	_amb.name = "MenuAmb"
 	_amb.bus = AudioBus.BUS_MUSIC
-	if ResourceLoader.exists(MENU_MUSIC, "AudioStreamMP3"):
-		var music := load(MENU_MUSIC).duplicate() as AudioStreamMP3
-		music.loop = true
-		_amb.stream = music
-	else:
-		_amb.stream = preload("res://scripts/audio/loop_playback.gd").load_wave(AUDIO_DIR + "ambience.wav")
+	track = TlaProgress.menu_track if has_original() else 0
+	_load_track()
 	_amb.volume_db = -60.0
 	add_child(_amb)
 
@@ -77,21 +70,65 @@ func _ready() -> void:
 	add_child(d)
 	d.start()
 
+func has_original() -> bool:
+	return ResourceLoader.exists(ORIGINAL, "AudioStreamMP3")
+
+func _load_track() -> void:
+	var music := load(TRACKS[track].path) as AudioStreamMP3
+	var loop := music.duplicate() as AudioStreamMP3
+	loop.loop = true
+	_amb.stream = loop
+
 func _start_amb() -> void:
-	if _leaving or _amb.stream == null:
+	if _leaving or TlaProgress.menu_paused or _amb.playing or DisplayServer.get_name() == "headless":
 		return
 	_amb.play()
-	if _amb_tween != null and _amb_tween.is_valid():
-		_amb_tween.kill()
+	_fade_in(1.8)
+
+func _fade_in(duration:float) -> void:
+	_amb.volume_db = -60.0
 	_amb_tween = create_tween()
-	var target_db := MENU_MUSIC_DB if _amb.stream is AudioStreamMP3 else AMB_DB
-	_amb_tween.tween_property(_amb, "volume_db", target_db, 1.4)
+	_amb_tween.tween_property(_amb, "volume_db", TRACKS[track].gain, duration)
+
+func toggle_music() -> void:
+	if _leaving or _switching:
+		return
+	TlaProgress.set_radio(track, not TlaProgress.menu_paused)
+	if _amb_tween and _amb_tween.is_valid():
+		_amb_tween.kill()
+	_amb.stream_paused = TlaProgress.menu_paused
+	if not TlaProgress.menu_paused:
+		if _amb.playing:
+			_fade_in(0.25)
+		else:
+			_start_amb()
+
+func switch_music() -> void:
+	if _leaving or _switching or not has_original():
+		return
+	track = 1 - track
+	TlaProgress.set_radio(track, TlaProgress.menu_paused)
+	if _amb_tween and _amb_tween.is_valid():
+		_amb_tween.kill()
+	if not _amb.playing or _amb.stream_paused:
+		_swap()
+		return
+	_switching = true
+	_amb_tween = create_tween()
+	_amb_tween.tween_property(_amb,"volume_db",-60.0,0.18)
+	_amb_tween.tween_callback(_swap)
+
+func _swap() -> void:
+	_switching = false
+	_amb.stop()
+	_load_track()
+	_start_amb()
 
 func fade_out(duration: float) -> void:
 	_leaving = true
 	if _amb_tween != null and _amb_tween.is_valid():
 		_amb_tween.kill()
-	if duration <= 0.0 or not _amb.playing:
+	if duration <= 0.0 or not _amb.playing or _amb.stream_paused:
 		_amb.stop()
 		return
 	_amb_tween = create_tween()
@@ -131,7 +168,7 @@ func _play(stream: AudioStreamWAV, db: float, pitch: float) -> void:
 		_sfx.stop()
 		return
 	_sfx.stream = stream
-	_sfx.volume_db = db + linear_to_db(TlaProgress.menu_volume)
+	_sfx.volume_db = db - 4.0 + linear_to_db(TlaProgress.menu_volume)
 	_sfx.pitch_scale = pitch
 	_sfx.play()
 

@@ -1,6 +1,5 @@
 extends Control
 
-signal knock
 const Street := preload("res://scripts/ui/menu_street.gd")
 const PIXEL := preload("res://fonts/pixel/fusion-pixel-12px-proportional-zh_hans.otf.woff2")
 const PALETTE := {
@@ -68,6 +67,7 @@ var _taps := 0
 var _armed := false
 var _window := 0.0
 var _walker: ImageTexture
+var _head: ImageTexture
 var _cat: ImageTexture
 
 func _sprite(rows:Array) -> ImageTexture:
@@ -84,7 +84,8 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	texture_filter = TEXTURE_FILTER_NEAREST
 	_street = Street.new().bake()
-	_walker = _sprite(PERSON)
+	_head = _sprite(PERSON.slice(0,13))
+	_walker = _sprite(PERSON.slice(13))
 	_cat = _sprite(CAT)
 
 func _process(delta:float) -> void:
@@ -169,7 +170,11 @@ func _draw() -> void:
 			_b(x-1,y,3,1,0xffefd4,0.4)
 			_b(x,y-1,1,3,0xffefd4,0.4)
 	# 脚、身体和杖的支点分离，停用动效时不晃。
-	var rise := 1 if sin(t*2.5)>0.65 else 0
+	# 慢呼吸和身体换重心分开计时，鞋底和杖尖留在原地。
+	var rise := 1 if sin(t*1.65)>0.37 else 0
+	var lean := roundi(sin(t*0.91)*0.85)
+	var listen := 1 if TlaProgress.menu_motion and (_window>0 or _love>0 or _pulse<0.52) else 0
+	var nod := 1 if TlaProgress.menu_motion and (_love>0 or _pulse<0.38) else 0
 	_b(194,142,46,1,0x17172a)
 	_b(202,143,24,1,0x2b263b)
 	for i in 19:
@@ -185,11 +190,19 @@ func _draw() -> void:
 		_b(x+4,139,2,1,0xd6a47a)
 	var sy := 88-rise
 	for i in 12:
-		_b(216-i,sy+15+roundi(i*0.4+sin(t*3-i*0.6)),1,3,0xc05a39)
-	draw_texture(_walker,Vector2(208,sy))
+		_b(216+lean-i,sy+15+roundi(i*0.4+sin(t*3-i*0.6)),1,3,0xc05a39)
+	draw_texture(_walker,Vector2(208+lean,sy+13))
+	var head_pos := Vector2i(208+lean+listen,sy+nod)
+	draw_texture(_head,head_pos)
+	if TlaProgress.menu_motion and fmod(t,5.8)>5.62:
+		_b(head_pos.x+14,head_pos.y+7,1,1,0xffcc8c)
+		_b(head_pos.x+14,head_pos.y+8,2,1,0x82555a)
+	if _window>0:
+		# 窗边的人也轻轻侧身。
+		_b(302+roundi(sin(t*3)),19,5,3,0x71393c)
 	var lift := roundi(maxf(0,1-_pulse*5)*4) if TlaProgress.menu_motion else 0
 	var tip := 142-lift
-	_stroke(228,sy+30,232,sy+35,0x0b1021)
+	_stroke(228+lean,sy+30,232,sy+35,0x0b1021)
 	_stroke(232,sy+35,246,tip-5,0xfff7d8)
 	_stroke(246,tip-5,250,tip,0xff6539)
 	_b(249,tip,3,1,0x090f25)

@@ -65,6 +65,7 @@ func _run() -> void:
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.godot/seeing-v5-save-"):
 		get_tree().quit(2)
 		return
+	TlaProgress.set_radio(0,false)
 	TlaProgress.set_menu_options(0.85,0,true,false)
 	TlaProgress.set_menu_motion(true)
 	touch = TlaInput.touch_enabled()
@@ -111,6 +112,7 @@ func _run() -> void:
 	check(menu._art._window>0,"点击店铺应有回应")
 	await snap("shop")
 	AudioServer.set_bus_mute(music,false)
+	await _radio_checks()
 	menu._open_settings()
 	var slider := menu._page_body.find_child("MenuVolume",true,false) as HSlider
 	slider.value = 0
@@ -140,3 +142,47 @@ func _run() -> void:
 	await wait_ticks(8)
 	print("菜单检查失败 ",errors)
 	get_tree().quit(1 if errors else 0)
+
+func _radio_checks() -> void:
+	var radio := menu.find_child("Radio",true,false) as Button
+	var site := menu.find_child("Website",true,false) as Button
+	check(site.tooltip_text == "https://the-last-axiom.pages.dev/" and site.is_visible_in_tree(),"官网入口和地址")
+	if touch:
+		_click(radio)
+	else:
+		_key(KEY_M)
+	await snap("radio")
+	check(menu._page_title.text == "晚风电台","电台入口")
+	var audio := menu._audio as MenuAudio
+	var player := audio._amb
+	check(audio.track == 0 and player.stream.get_length() > 210.0 and player.stream.loop,"默认钢琴曲和循环")
+	var pause := menu._page_body.find_child("PlayPause",true,false) as Button
+	if pause == null:
+		check(false,"缺少电台按钮")
+		return
+	_click(pause)
+	await wait_ticks(4)
+	var position := player.get_playback_position()
+	await wait_ticks(10)
+	check(TlaProgress.menu_paused and absf(player.get_playback_position()-position)<0.08,"音乐暂停")
+	var saved := preload("res://scripts/autoload/tla_progress.gd").new()
+	saved._load()
+	check(saved.menu_paused,"记住暂停")
+	saved.free()
+	_click(pause)
+	await wait_ticks(12)
+	if DisplayServer.get_name() != "headless":
+		check(player.playing and not player.stream_paused and player.get_playback_position()>position,"原位继续播放")
+	var swap := menu._page_body.find_child("SwitchTrack",true,false) as Button
+	if audio.has_original():
+		_click(swap)
+		await get_tree().create_timer(0.45).timeout
+		check(audio.track==1 and player.stream.get_length()<110.0,"换回原曲")
+		_click(swap)
+		await get_tree().create_timer(0.45).timeout
+		check(audio.track==0 and player.stream.get_length()>210.0,"切回新曲")
+	var volume := menu._page_body.find_child("RadioVolume",true,false) as HSlider
+	volume.value = 0.0
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index(AudioBus.BUS_MUSIC)),"独立静音")
+	volume.value = 1.0
+	menu._close_page()

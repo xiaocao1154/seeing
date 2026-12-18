@@ -1,4 +1,10 @@
-# 像素主菜单交接
+# 晚风电台 · 本地增量
+
+基于 `codex/pixel-menu` 的 `1827a4e`。桌面仍用「《盲》像素菜单」，现在指向「《盲》晚风电台试玩/Windows/Seeing.exe」。同目录留有上一版入口。Windows 与 Web 已在本机导出，未上传，未修改官网。首页「前往官网」沿用现有 https://the-last-axiom.pages.dev/ ，网站仍显示旧名称。以后换域名请同步修改 `scripts/main_menu.gd` 中的 WEBSITE 和菜单测试。
+
+电台按 M 打开，默认使用 [已署名的钢琴曲](MENU_MUSIC.md)。原音乐在本机存在才提供切换按钮，公开源码可以只带新曲。包含私人原曲的试玩包不可直接对外发布。玩家重心、眨眼与敲杖反应均由菜单动效开关控制。关内音频和原剧情不变。
+
+## 之前的像素主菜单交接
 
 当前分支 `codex/pixel-menu`，基于 `55f78f1`。本地 Windows 入口是「《盲》像素菜单」，旧的「《盲》市场试玩」依然直达周六。菜单演出在 `scripts/ui/menu_evening.gd` 和 `menu_street.gd`，选项外观在 `menu_choice.gd`，偏好沿用 `TlaProgress`。见[验证记录](PIXEL_MENU.md)。
 

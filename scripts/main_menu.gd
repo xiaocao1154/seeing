@@ -2,6 +2,8 @@ extends Control
 
 const DESIGN_SIZE := Vector2(1280, 720)
 const PIXEL := preload("res://fonts/pixel/fusion-pixel-12px-proportional-zh_hans.otf.woff2")
+const WEBSITE := "https://the-last-axiom.pages.dev/"
+const Deck := preload("res://scripts/ui/menu_deck.gd")
 const Choice := preload("res://scripts/ui/menu_choice.gd")
 const Evening := preload("res://scripts/ui/menu_evening.gd")
 const INK := Color("#131c34")
@@ -103,14 +105,19 @@ func _build_home() -> void:
 	_rule(_home, Rect2(74,652,1132,2),Color("33415a"))
 	_put_label(_home,"建议佩戴耳机",Vector2(126,668),24 if _touch else 20,SOFT)
 	var footer := HBoxContainer.new()
-	footer.position = Vector2(332,657)
+	footer.position = Vector2(300,657)
+	footer.add_theme_constant_override("separation",8)
 	_home.add_child(footer)
-	var credit := _button(footer, "制作与致谢", _credits)
-	credit.custom_minimum_size = Vector2(180,56)
-	credit.add_theme_stylebox_override("normal",_style(Color.TRANSPARENT,Color.TRANSPARENT,0))
-	credit.add_theme_font_size_override("font_size",24 if _touch else 20)
+	var radio := _footer_button(footer,"晚风电台",_radio)
+	radio.name = "Radio"
+	radio.add_theme_color_override("font_color",GOLD)
+	radio.tooltip_text = "M  ·  选曲、暂停和音量"
+	var site := _footer_button(footer,"前往官网",_website)
+	site.name = "Website"
+	site.tooltip_text = WEBSITE
+	_footer_button(footer,"制作与致谢",_credits)
 	if not _touch:
-		_put_label(_home,"↑ ↓  选择       回车  确认",Vector2(748,669),19,SOFT)
+		_put_label(_home,"↑ ↓  选择    回车  确认",Vector2(835,669),18,SOFT)
 	var version := _put_label(_home, TlaDeveloper.version_text() if TlaDeveloper.available() else "V5 · 预览", Vector2(1066,669),20,MUTED)
 	version.name = "VersionLabel"
 	if TlaDeveloper.available():
@@ -193,6 +200,54 @@ func _refresh_style() -> void:
 func _font() -> Font:
 	return PIXEL if TlaProgress.menu_pixel else TlaFont.cjk()
 
+func _footer_button(parent: HBoxContainer, title: String, action: Callable) -> Button:
+	var button := _button(parent,title,action)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.custom_minimum_size = Vector2(178 if _touch else 158,56)
+	button.add_theme_stylebox_override("normal",_style(Color.TRANSPARENT,Color.TRANSPARENT,0))
+	button.add_theme_font_size_override("font_size",24 if _touch else 20)
+	return button
+
+func _website() -> void:
+	# 保持在点击事件里直接打开，避免浏览器把延迟调用当成自动弹窗。
+	if _starting:
+		return
+	if OS.shell_open(WEBSITE) != OK:
+		_open_page("前往官网")
+		_page_line("浏览器没能打开，请在浏览器中输入下面的网址。",WHITE)
+		_page_line(WEBSITE,GOLD)
+
+func _radio() -> void:
+	if _starting:
+		return
+	_open_page("晚风电台")
+	var deck := Deck.new()
+	deck.audio = _audio
+	_page_body.add_child(deck)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",12)
+	_page_body.add_child(row)
+	var pause := _button(row, "继续播放" if TlaProgress.menu_paused else "暂停播放", Callable())
+	pause.name = "PlayPause"
+	pause.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause.pressed.connect(func() -> void:
+		_audio.toggle_music()
+		pause.text = "继续播放" if TlaProgress.menu_paused else "暂停播放"
+		deck.queue_redraw())
+	if _audio.has_original():
+		var swap := _button(row,"切换曲目",_audio.switch_music)
+		swap.name = "SwitchTrack"
+		swap.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var slider := _slider("音乐音量",0,1,0.05,TlaProgress.mix.music,func(value:float) -> void:
+		TlaProgress.set_comfort("music",value)
+		deck.queue_redraw())
+	slider.name = "RadioVolume"
+	slider.custom_minimum_size.y = 56 if _touch else 38
+	_style_sliders()
+	_page_line("音乐只在菜单播放。暂停后，仍能听见盲杖和按键声。",SOFT)
+	_page_line("钢琴曲  ·  Kevin MacLeod    /    CC BY 4.0",MUTED)
+	pause.grab_focus()
+
 func _toggle_fullscreen() -> void:
 	var win := get_window()
 	win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -204,6 +259,9 @@ func _credits() -> void:
 	_page_line("特别感谢每一位愿意分享出行经验、指出设计不足的玩家。", SOFT)
 	_page_line("技术支持    Godot 4.3  ·  Codex 辅助开发与测试", WHITE)
 	_page_line("字体    Fusion Pixel Font · Noto Sans SC  ·  SIL 开放字体许可", SOFT)
+	_page_line("开场钢琴曲    Meditation Impromptu 01 · Kevin MacLeod",WHITE)
+	_page_line("incompetech.com/music/royalty-free/index.html?isrc=USUAN1100163",SOFT)
+	_page_line("原曲未剪辑，采用 CC BY 4.0 许可    https://creativecommons.org/licenses/by/4.0/",SOFT)
 	_page_line("声音    项目原有录音与音效。发行包另使用 Soundza 的过街提示声与市场人声。", SOFT)
 	_page_line("这是一位虚构人物的故事，无法概括每位视障者的生活。", WHITE)
 	_page_line("引擎及第三方声明    godotengine.org/license", MUTED)
@@ -241,6 +299,9 @@ func _build_page() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _starting:
 		return
+	if not _page.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_M:
+		_radio()
+		get_viewport().set_input_as_handled()
 	if not _page.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_J:
 		_tap()
 		get_viewport().set_input_as_handled()
@@ -250,7 +311,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _page.visible and event is InputEventKey and event.pressed and event.keycode in [KEY_PAGEDOWN,KEY_PAGEUP]:
 		_page_scroll.scroll_vertical += (1 if event.keycode==KEY_PAGEDOWN else -1)*310
 		get_viewport().set_input_as_handled()
-	if _page.visible and _chapter_buttons.is_empty() and event is InputEventKey and event.pressed and event.keycode in [KEY_UP,KEY_DOWN] and _page_title.text != "游戏设置":
+	if _page.visible and _chapter_buttons.is_empty() and event is InputEventKey and event.pressed and event.keycode in [KEY_UP,KEY_DOWN] and _page_title.text not in ["游戏设置","晚风电台"]:
 		_page_scroll.scroll_vertical += 62 if event.keycode==KEY_DOWN else -62
 		get_viewport().set_input_as_handled()
 	if _page.visible and event.is_action_pressed("ui_cancel"):
@@ -422,6 +483,10 @@ func _open_settings() -> void:
 	center.pressed.connect(func() -> void:
 		TlaProgress.set_camera_preferences(TlaProgress.stable_camera, not TlaProgress.center_dot, TlaProgress.camera_fov)
 		center.text = "中央参照点    " + ("开" if TlaProgress.center_dot else "关"))
+	_style_sliders()
+	(_page_body.get_child(0).get_node("Adjust") as HSlider).grab_focus()
+
+func _style_sliders() -> void:
 	for child in _page_body.find_children("*","HSlider",true,false):
 		var slider := child as HSlider
 		for key in ["slider","grabber_area","grabber_area_highlight"]:
@@ -436,9 +501,9 @@ func _open_settings() -> void:
 		focus_box.set_border_width_all(2)
 		slider.add_theme_stylebox_override("focus",focus_box)
 		slider.focus_entered.connect(func() -> void: _audio.tick())
-		if slider != menu_volume:
+		if slider.name != "MenuVolume":
 			slider.value_changed.connect(func(_value:float) -> void: _audio.tick())
-	(_page_body.get_child(0).get_node("Adjust") as HSlider).grab_focus()
+
 
 func _weather_text() -> String:
 	return "街景    " + ["细雨","流萤","晴夜"][TlaProgress.menu_weather]
