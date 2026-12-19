@@ -1,5 +1,7 @@
 extends RefCounted
 
+const UI := preload("res://scripts/ui/pixel_ui.gd")
+
 # 菜单和关内共用，环境音单独调低也能听到路口和脚步。
 static func fill(parent: VBoxContainer, large: bool) -> void:
 	for pair in [["master", "总音量"], ["music", "菜单音乐"], ["ambience", "环境底声"], ["cues", "脚步与线索"], ["look", "转头灵敏度"]]:
@@ -12,9 +14,10 @@ static func _row(parent: VBoxContainer, key: String, title: String, large: bool)
 	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
 	var caption := Label.new()
-	caption.add_theme_font_override("font", TlaFont.cjk())
-	caption.add_theme_font_size_override("font_size", 27 if large else 17)
-	caption.custom_minimum_size.x = 260 if large else 156
+	caption.add_theme_font_override("font", UI.font())
+	caption.add_theme_font_size_override("font_size", 24)
+	caption.custom_minimum_size.x = 232 if large else 208
+	caption.add_theme_color_override("font_color", UI.PAPER)
 	row.add_child(caption)
 	var slider := HSlider.new()
 	slider.name = "Adjust"
@@ -29,8 +32,8 @@ static func _row(parent: VBoxContainer, key: String, title: String, large: bool)
 	caption.text = "%s   %d%%" % [title, roundi(slider.value * 100)]
 	for style in ["slider", "grabber_area", "grabber_area_highlight"]:
 		var bar := StyleBoxFlat.new()
-		bar.bg_color = Color("#494846") if style == "slider" else Color("#ecebe7")
-		bar.set_corner_radius_all(4)
+		bar.bg_color = UI.LINE if style == "slider" else UI.LAMP
+		bar.anti_aliasing = false
 		bar.content_margin_top = 6 if large else 4
 		bar.content_margin_bottom = bar.content_margin_top
 		slider.add_theme_stylebox_override(style, bar)

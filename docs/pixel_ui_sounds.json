@@ -1,0 +1,43 @@
+{
+  "title": "盲 · 窗灯下的四个提示音",
+  "preset": "ui",
+  "items": [
+    {
+      "name": "open",
+      "recipe": "toggle",
+      "params": {
+        "on": true,
+        "note": 64
+      },
+      "about": "打开记录或暂停"
+    },
+    {
+      "name": "close",
+      "recipe": "toggle",
+      "params": {
+        "on": false,
+        "note": 64
+      },
+      "about": "返回或收起"
+    },
+    {
+      "name": "move",
+      "recipe": "blip",
+      "params": {
+        "note": 69,
+        "seconds": 0.043
+      },
+      "fade_out": 0.012,
+      "about": "暂停菜单切换焦点"
+    },
+    {
+      "name": "paper",
+      "recipe": "pop",
+      "params": {
+        "note": 60,
+        "decay": 0.03
+      },
+      "about": "取出随身盲文清单"
+    }
+  ]
+}

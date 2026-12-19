@@ -1,6 +1,8 @@
 extends CanvasLayer
 class_name PauseMenu
 
+const UI := preload("res://scripts/ui/pixel_ui.gd")
+
 # 控制层在暂停时仍需响应，关卡和倒计时保持暂停。
 var _panel: Panel
 var _scroll: ScrollContainer
@@ -12,12 +14,10 @@ var _settings: VBoxContainer
 var _camera_motion_button: Button
 var _is_open: bool = false
 var _transition_locked: bool = false
-var _font: Font
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 100
-	_font = TlaFont.cjk()
 	_build()
 	visible = false
 	set_process_unhandled_input(true)
@@ -35,6 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _is_open and _scroll.visible:
 		_show_list()
+		UI.sound(self, "close")
 	elif _is_open:
 		close()
 	elif not open():
@@ -53,8 +54,11 @@ func open(from_background: bool = false) -> bool:
 	_is_open = true
 	visible = true
 	_show_list()
+	if not from_background:
+		UI.sound(self, "open")
 	if from_background:
 		_title.text = "离开窗口，已暂停"
+		_panel.queue_redraw()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	return true
@@ -67,6 +71,8 @@ func close() -> void:
 	if not _is_open:
 		return
 	_is_open = false
+	if not _transition_locked:
+		UI.sound(self, "close")
 	visible = false
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if TlaInput.touch_enabled() else Input.MOUSE_MODE_CAPTURED
@@ -76,16 +82,20 @@ func _build() -> void:
 	add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.77)
+	dim.color = Color(UI.NIGHT, 0.84)
 	_root.add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel = Panel.new()
-	_panel.add_theme_stylebox_override("panel", _box(Color("#151515"), Color("#575654"), 16))
+	_panel.add_theme_stylebox_override("panel", UI.box(UI.NIGHT, UI.LINE))
 	_root.add_child(_panel)
+	_panel.draw.connect(func() -> void:
+		if _title.text == "暂停" or _scroll.visible:
+			UI.skyline(_panel, 134 if _scroll.visible else 25))
 	_title = Label.new()
-	_title.add_theme_font_override("font", _font)
-	_title.add_theme_font_size_override("font_size", 23)
-	_title.position = Vector2(25, 16)
+	_title.add_theme_font_override("font", UI.font())
+	_title.add_theme_font_size_override("font_size", 24)
+	_title.add_theme_color_override("font_color", UI.LAMP)
+	_title.position = Vector2(25, 20)
 	_panel.add_child(_title)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 9)
@@ -104,7 +114,7 @@ func _build() -> void:
 	_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_settings)
 	_back = _add_button(_panel, "返回", _show_list)
-	_back.position = Vector2.ZERO
+	_back.pressed.connect(func() -> void: UI.sound(self, "close"))
 	_camera_motion_button = _add_button(_settings, "", _cycle_camera_motion)
 	var text := _add_button(_settings, "加大提示文字    " + ("开" if TlaProgress.larger_text else "关"), TlaProgress.toggle_larger_text)
 	TlaProgress.comfort_changed.connect(func() -> void:
@@ -120,25 +130,20 @@ func _build() -> void:
 
 func _layout() -> void:
 	var vp := Vector2(get_viewport().size)
-	var zoom := clampf(minf(vp.x / 760.0, vp.y / 390.0), 0.75, 1.8) if TlaInput.touch_enabled() else clampf(vp.y / 820.0, 0.85, 1.7)
+	var zoom := clampf(minf(vp.y / 390.0, vp.x / 520.0), 0.58, clampf(vp.y / 720.0, 1.0, 1.8))
 	_panel.scale = Vector2.ONE * zoom
-	_panel.size = Vector2(minf(478, vp.x / zoom - 28), minf(370, vp.y / zoom - 24))
+	# 只露出完整的设置行，手机上用滚动条查看余下项目。
+	var available := vp.y / zoom - 24
+	var rows := clampi(floori((available - 88) / 50), 1, _settings.get_child_count())
+	var height := 88 + 50 * rows if _scroll.visible else 109 + _list.get_child_count() * 57
+	_panel.size = Vector2(minf(496, vp.x / zoom - 28), minf(height, available))
 	_panel.position = (vp - _panel.size * zoom) * 0.5
-	_list.position = Vector2(24, 68)
-	_list.size = _panel.size - Vector2(48, 88)
+	_list.position = Vector2(24, 80)
+	_list.size = _panel.size - Vector2(48, 96)
 	_scroll.position = _list.position
 	_scroll.size = _list.size
 	_back.size = Vector2(92, 42)
 	_back.position = Vector2(_panel.size.x - 116, 12)
-
-func _box(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = bg
-	box.border_color = border
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(radius)
-	box.content_margin_left = 18
-	return box
 
 func _restart_neighborhood() -> void:
 	close()
@@ -151,13 +156,12 @@ func _add_button(parent: Control, text: String, cb: Callable) -> Button:
 	btn.text = text
 	btn.custom_minimum_size.y = 48 if parent == _list else 42
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	btn.add_theme_font_override("font", _font)
-	btn.add_theme_font_size_override("font_size", 18)
-	btn.add_theme_color_override("font_color", Color("#e7e5e1"))
-	btn.add_theme_stylebox_override("normal", _box(Color("#101010"), Color("#62615e"), 21))
-	for state in ["hover", "pressed", "focus"]:
-		btn.add_theme_stylebox_override(state, _box(Color("#f0eeea"), Color.WHITE, 21))
-		btn.add_theme_color_override("font_" + state + "_color", Color("#111111"))
+	UI.button(btn, parent == _panel)
+	btn.focus_entered.connect(func() -> void:
+		if _is_open and get_tree().paused:
+			UI.sound(self, "move"))
+	if parent == _settings:
+		btn.pressed.connect(func() -> void: UI.sound(self, "open"))
 	if cb.is_valid():
 		btn.pressed.connect(cb)
 	parent.add_child(btn)
@@ -170,18 +174,25 @@ func _cycle_camera_motion() -> void:
 func _show_list() -> void:
 	_title.text = "暂停"
 	_list.show()
+	UI.light_windows(_panel)
+	UI.appear(_list)
 	_scroll.hide()
 	_back.hide()
+	_layout()
 	(_list.get_child(0) as Button).grab_focus()
 
 func _show_settings() -> void:
 	_title.text = "游戏设置"
 	_list.hide()
 	_scroll.show()
+	UI.light_windows(_panel)
+	UI.appear(_scroll)
 	_back.show()
+	_layout()
 	_camera_motion_button.text = "镜头动效    " + TlaProgress.camera_motion_label()
 	_camera_motion_button.grab_focus()
 	_scroll.scroll_vertical = 0
+	UI.sound(self, "open")
 
 func _go_menu() -> void:
 	# 先解暂停再换场景：留着 paused=true 换过去，主菜单会整个静止。

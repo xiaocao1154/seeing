@@ -1,3 +1,15 @@
+# 像素关内界面与提示音 · 本地试玩
+
+从 codex/pixel-menu 的 1dc30d08785d6861969af439cd0809327b87f8d2 新开 codex/pixel-hud。工程在 D:/六周展游戏-盲/seeing-pixel-hud。桌面「《盲》像素界面试玩」指向同名试玩目录下的 Windows/Seeing.exe，旁边另有 Web、预览和音效试听。原有入口不改。未上传、未改官网，旧曲仍仅本地使用。
+
+界面基础放在 scripts/ui/pixel_ui.gd。正文默认 720p 下 24 像素，心声、触觉反馈和记录正文共享字号，事件大字例外。标题月牙、窗灯和大脑是控件绘制。三维门牌和开发者诊断继续使用原字体。游戏设置里的界面字体、界面动效、界面音效沿用原存档键 menu_pixel、menu_motion、menu_volume，镜头独立。参考 [Lovers in a Dangerous Spacetime 的高反差文字](https://gameaccessibilityguidelines.com/lovers-in-a-dangerous-spacetime-text-presentation/) 和 [The Last Door 的字体选择案例](https://gameaccessibilityguidelines.com/use-simple-clear-text-formatting/)。
+
+按用户本轮新授权，仅为界面制作四种短音。不加配音或关内音乐。tools/make_pixel_ui.py 用 Python 标准库按 docs/pixel_ui_sounds.json 合成，运行后原音在 .godot/raw。对每个文件运行 sound-studio 的 python sound.py master 输入.wav 输出.wav --preset ui，输出到 assets/audio/interface，再用 audition 制作试听页。技能合成依赖 numpy 下载未成功，实际使用该技能的母带、测量和试听功能。四段 48 kHz、16 位、单声道、峰值约 −6 dB，游戏内另衰减 15 或 19 dB，界面静音不动空间声。不自动播放心声提示音。
+
+运行 tests/test_pixel_hud.tscn 前把 APPDATA 指向独立的 .godot/seeing-v5-save-唯一编号。不同测试分开目录，周末的两次进程共用同一个新目录。实测发现两个以 hud 结尾的测试共享目录会沿用清晰大字设置。分开后复测通过。周末续玩需留足时间，不能按退出码判定，查日志末尾检查数。测试记录见 TASKS.md。
+
+## 以下为上一版交接
+
 # 晚风电台 · 本地增量
 
 基于 `codex/pixel-menu` 的 `1827a4e`。桌面仍用「《盲》像素菜单」，现在指向「《盲》晚风电台试玩/Windows/Seeing.exe」。同目录留有上一版入口。Windows 与 Web 已在本机导出，未上传，未修改官网。首页「前往官网」沿用现有 https://the-last-axiom.pages.dev/ ，网站仍显示旧名称。以后换域名请同步修改 `scripts/main_menu.gd` 中的 WEBSITE 和菜单测试。

@@ -1,6 +1,8 @@
 extends CanvasLayer
 class_name BrailleChecklist
 
+const UI := preload("res://scripts/ui/pixel_ui.gd")
+
 const MEMORY_HOLD := 100.0
 const DISTRACTION_TIME := 4.0
 const PANEL_SIZE := Vector2(224, 127)
@@ -31,7 +33,7 @@ func _ready() -> void:
 	layer = 8
 	_shade = ColorRect.new()
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shade.color = Color("#090909")
+	_shade.color = UI.NIGHT
 	add_child(_shade)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_card = Control.new()
@@ -43,20 +45,24 @@ func _ready() -> void:
 	_hint = Label.new()
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.add_theme_font_override("font", TlaFont.cjk())
+	_hint.add_theme_font_override("font", UI.font())
 	_card.add_child(_hint)
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = 6.0
 	_hint.offset_bottom = 30.0
 	_reading = Label.new()
-	_reading.add_theme_font_override("font", TlaFont.cjk())
-	_reading.add_theme_font_size_override("font_size", 14)
+	_reading.add_theme_font_override("font", UI.font())
+	_reading.add_theme_color_override("font_color", UI.LAMP)
+	_hint.add_theme_color_override("font_color", UI.PAPER)
+	_hint.add_theme_constant_override("outline_size", 3)
+	_hint.add_theme_color_override("font_outline_color", UI.NIGHT)
 	_reading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_reading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.add_child(_reading)
 	_reading.position = Vector2(-45, -35)
 	_reading.size = Vector2(PANEL_SIZE.x + 90, 28)
 	get_viewport().size_changed.connect(_layout)
+	TlaProgress.comfort_changed.connect(_layout)
 	TlaInput.touch_mode_changed.connect(_layout.unbind(1))
 	_layout()
 	hide()
@@ -71,7 +77,11 @@ func _layout() -> void:
 	_card.scale = Vector2.ONE * factor
 	_card.position = (view - PANEL_SIZE) * 0.5 if touch else Vector2((view.x - PANEL_SIZE.x) * 0.5, view.y - PANEL_SIZE.y - 112.0)
 	_hint.text = "从左往右，逐行摸读" if touch else "左键按住滑过两行     右键收起"
-	_hint.add_theme_font_size_override("font_size", 12 if touch else 16)
+	_hint.offset_left = -minf(140, (view.x / factor - PANEL_SIZE.x) * 0.48)
+	_hint.offset_right = -_hint.offset_left
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for line in [_hint, _reading]:
+		line.add_theme_font_size_override("font_size", roundi(UI.body(view) / factor))
 
 func toggle_card() -> void:
 	if visible:
@@ -82,8 +92,12 @@ func toggle_card() -> void:
 	_reading.text = "随身清单"
 	_card.queue_redraw()
 	show()
+	UI.appear(_card)
+	UI.sound(self, "paper")
 
 func close_card() -> void:
+	if visible:
+		UI.sound(self, "close")
 	cancel_reading()
 	hide()
 
@@ -154,15 +168,15 @@ func _read_contact(at: Vector2) -> void:
 
 func _draw_card() -> void:
 	var face := Rect2(Vector2.ZERO, _card.size)
-	_card.draw_rect(face, Color("#202020"))
-	_card.draw_rect(face, Color("#666666"), false, 1.0)
+	_card.draw_rect(face, UI.INK)
+	_card.draw_rect(face, UI.LINE, false, 2.0)
 	for row in range(ROWS.size()):
 		for cell in range(ROWS[row].size()):
-			var ink := Color("#dadada") if cell < _read_cells[row] else Color("#898989")
+			var ink := UI.LAMP if cell < _read_cells[row] else UI.PAPER
 			for value in ROWS[row][cell]:
 				var dot := int(value) - 1
 				var right := dot >= 3
 				var y := float(posmod(dot, 3) - 1) * 7.0
 				var center := Vector2(START_X + CELL_STEP * cell, FIRST_ROW_Y + ROW_STEP * row)
 				_card.draw_circle(center + Vector2(4.0 if right else -4.0, y), 2.45, ink)
-	_card.draw_arc(_finger, 11.0, 0.0, TAU, 24, Color("#e8e8e8"), 1.0, true)
+	_card.draw_arc(_finger, 11.0, 0.0, TAU, 24, UI.LAMP, 1.0, true)

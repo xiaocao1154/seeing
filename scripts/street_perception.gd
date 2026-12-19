@@ -73,7 +73,7 @@ func _physics_process(delta: float) -> void:
 	_initial -= delta
 	var orientation_text := String(orientation_thought.call()) if orientation_thought.is_valid() else ""
 	var show_thought := (_initial <= 0.0 or not orientation_text.is_empty()) and interruption <= 0.0 and input_available()
-	var covered := hud != null and hud.notes_open()
+	var covered := (hud != null and hud.notes_open()) or player.checklist_open()
 	_screen.show_thought(_thought_text if orientation_text.is_empty() else orientation_text,
 		show_thought, covered, delta)
 

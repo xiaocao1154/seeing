@@ -262,7 +262,7 @@ func _credits() -> void:
 	_page_line("开场钢琴曲    Meditation Impromptu 01 · Kevin MacLeod",WHITE)
 	_page_line("incompetech.com/music/royalty-free/index.html?isrc=USUAN1100163",SOFT)
 	_page_line("原曲未剪辑，采用 CC BY 4.0 许可    https://creativecommons.org/licenses/by/4.0/",SOFT)
-	_page_line("声音    项目原有录音与音效。发行包另使用 Soundza 的过街提示声与市场人声。", SOFT)
+	_page_line("声音    原有录音与音效，界面提示音由项目合成。发行包另使用 Soundza 的过街提示声与市场人声。", SOFT)
 	_page_line("这是一位虚构人物的故事，无法概括每位视障者的生活。", WHITE)
 	_page_line("引擎及第三方声明    godotengine.org/license", MUTED)
 
@@ -431,7 +431,7 @@ func _open_settings() -> void:
 	larger.pressed.connect(func() -> void:
 		TlaProgress.toggle_larger_text()
 		larger.text = "加大提示文字    " + ("开" if TlaProgress.larger_text else "关"))
-	var menu_volume := _slider("菜单音效",0,1,0.05,TlaProgress.menu_volume,func(v:float) -> void:
+	var menu_volume := _slider("界面音效",0,1,0.05,TlaProgress.menu_volume,func(v:float) -> void:
 		TlaProgress.set_menu_options(v,TlaProgress.menu_weather,TlaProgress.menu_pixel,TlaProgress.menu_contrast)
 		if v <= 0:
 			_audio.silence()
@@ -443,12 +443,14 @@ func _open_settings() -> void:
 		TlaProgress.set_menu_options(TlaProgress.menu_volume,(TlaProgress.menu_weather+1)%3,TlaProgress.menu_pixel,TlaProgress.menu_contrast)
 		weather.text = _weather_text()
 		_art.queue_redraw())
-	var font := _button(_page_body,"菜单字体    "+("像素" if TlaProgress.menu_pixel else "清晰"),Callable())
+	var font := _button(_page_body,"界面字体    "+("像素" if TlaProgress.menu_pixel else "清晰"),Callable())
 	font.pressed.connect(func() -> void:
 		TlaProgress.set_menu_options(TlaProgress.menu_volume,TlaProgress.menu_weather,not TlaProgress.menu_pixel,TlaProgress.menu_contrast)
-		font.text = "菜单字体    "+("像素" if TlaProgress.menu_pixel else "清晰")
+		font.text = "界面字体    "+("像素" if TlaProgress.menu_pixel else "清晰")
 		_refresh_style()
 		_page_title.add_theme_font_override("font",_font())
+		for caption in _page_body.find_children("*","Label",true,false):
+			caption.add_theme_font_override("font",_font())
 		_back.add_theme_font_override("font",_font())
 		for node in _page_body.find_children("*","Button",true,false):
 			node.add_theme_font_override("font",_font()))
@@ -465,11 +467,11 @@ func _open_settings() -> void:
 		realism.text = "真实模式    " + ("开" if TlaProgress.realism else "关")
 	)
 	var motion := _button(_page_body, "", Callable())
-	motion.text = "菜单动效    " + ("开" if TlaProgress.menu_motion else "关")
+	motion.text = "界面动效    " + ("开" if TlaProgress.menu_motion else "关")
 	motion.pressed.connect(func() -> void:
 		TlaProgress.set_menu_motion(not TlaProgress.menu_motion)
 		_art.queue_redraw()
-		motion.text = "菜单动效    " + ("开" if TlaProgress.menu_motion else "关")
+		motion.text = "界面动效    " + ("开" if TlaProgress.menu_motion else "关")
 	)
 	_slider("视野范围", 60.0, 95.0, 1.0, TlaProgress.camera_fov, func(v: float) -> void:
 		TlaProgress.set_camera_preferences(TlaProgress.stable_camera, TlaProgress.center_dot, v))
@@ -513,8 +515,8 @@ func _slider(text: String, minimum: float, maximum: float, step: float, value: f
 	row.custom_minimum_size.y = 68 if _touch else 46
 	row.add_theme_constant_override("separation", 18)
 	_page_body.add_child(row)
-	var label := _make_label(text, 27 if _touch else 17, SOFT)
-	label.custom_minimum_size.x = 260 if _touch else 156
+	var label := _make_label(text, 24, WHITE)
+	label.custom_minimum_size.x = 232 if _touch else 208
 	row.add_child(label)
 	var slider := HSlider.new()
 	slider.min_value = minimum
@@ -619,7 +621,7 @@ func _make_label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", TlaFont.cjk())
+	label.add_theme_font_override("font", _font())
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label

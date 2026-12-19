@@ -1,6 +1,8 @@
 extends CanvasLayer
 class_name LevelTransition
 
+const UI := preload("res://scripts/ui/pixel_ui.gd")
+
 # 关卡过渡：黑场 + 一句衔接台词。
 #
 # 为什么需要这个：之前通关是"停 3.2 秒 → 场景重载"。玩家看到的是
@@ -16,7 +18,7 @@ class_name LevelTransition
 # 不做打字机：HUD 的 story_line 已经有打字机，这里再来一次会显得吵。
 # 过渡需要的是"安静地停一下"，不是"又一段话在跑"。
 
-const COL_TEXT := Color(0.78, 0.82, 0.86, 1.0)
+const COL_TEXT := UI.PAPER
 
 var _fade: ColorRect
 var _label: Label
@@ -48,14 +50,22 @@ func _build() -> void:
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.add_theme_font_override("font", TlaFont.cjk())
-	_label.add_theme_font_size_override("font_size", 21)
+	_label.add_theme_font_override("font", UI.font())
+	get_viewport().size_changed.connect(_layout)
+	TlaProgress.comfort_changed.connect(_layout)
+	_layout()
 	_label.add_theme_color_override("font_color", COL_TEXT)
 	# 字要"浮"在黑场上，不是"贴在"上面：一点点行距让它在屏幕上站得住
 	_label.add_theme_constant_override("line_spacing", 10)
 	_label.modulate.a = 0.0
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)
+
+func _layout() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	_label.add_theme_font_size_override("font_size", UI.body(vp))
+	_label.offset_left = roundf(vp.x * 0.11)
+	_label.offset_right = -_label.offset_left
 
 # 进关：从黑到透明。新场景的第一帧不该是"啪一下全亮"。
 func fade_in(seconds: float = 0.9) -> void:

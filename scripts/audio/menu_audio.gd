@@ -20,6 +20,7 @@ var _back_stream: AudioStreamWAV
 var _cat_stream: AudioStreamWAV
 var _shop_stream: AudioStreamWAV
 var _last_sound := -1000
+var _sound_frame := -1
 var _amb_tween: Tween
 var _leaving := false
 
@@ -137,7 +138,8 @@ func fade_out(duration: float) -> void:
 
 # 按键移动和页面初始焦点不能盖掉确认声。
 func tick() -> void:
-	if Time.get_ticks_msec() - _last_sound >= 95:
+	# 设置页面第一次排版较慢时，自动聚焦也不能截断刚发生的确认音。
+	if Engine.get_process_frames() != _sound_frame and Time.get_ticks_msec() - _last_sound >= 95:
 		_play(_tick_stream, -12.0, 1.28)
 
 func silence() -> void:
@@ -164,6 +166,7 @@ func _play(stream: AudioStreamWAV, db: float, pitch: float) -> void:
 	if _leaving or stream == null or _sfx == null or DisplayServer.get_name() == "headless":
 		return
 	_last_sound = Time.get_ticks_msec()
+	_sound_frame = Engine.get_process_frames()
 	if TlaProgress.menu_volume <= 0.0:
 		_sfx.stop()
 		return

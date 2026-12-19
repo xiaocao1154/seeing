@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const UI := preload("res://scripts/ui/pixel_ui.gd")
+
 # 从按下到抬起，每根手指只认首次碰到的键，跨过其他键不会误触。
 # 按住感知键时也能拖动转头，左手走路、右手边走边探，不必三指齐用。
 const HOLD := [&"sweep", &"trail", &"listen", &"upper_guard"]
@@ -11,9 +13,9 @@ const LABEL := {
 	&"recall": "回想", &"checklist_equip": "清单", &"upper_guard": "护身",
 	&"reposition": "定位", &"reposition_cancel": "暂放", &"stow_bag": "收袋"
 }
-const INK := Color(0.94, 0.94, 0.94, 0.96)
-const RIM := Color(0.9, 0.9, 0.9, 0.53)
-const DARK := Color(0.035, 0.035, 0.035, 0.74)
+const INK := UI.PAPER
+const RIM := Color("#8b9abb")
+const DARK := Color("#101b32d7")
 const DEAD_ZONE := 0.16
 
 var _pad: Control
@@ -47,8 +49,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_resize)
 	_style.bg_color = DARK
 	_style.border_color = RIM
-	_press_style.bg_color = INK
-	_press_style.border_color = INK
+	_press_style.bg_color = UI.LAMP
+	_press_style.border_color = UI.LAMP
 
 func setup(player: FirstPersonPlayer, level_id: int) -> void:
 	_player = player
@@ -154,15 +156,16 @@ func _layout() -> void:
 	_stick_radius = _cell * 1.02
 	_stick_center = Vector2(safe.position.x, safe.end.y) + Vector2(1, -1) * _stick_radius * 1.16
 	for style: StyleBoxFlat in [_style, _press_style]:
-		style.set_corner_radius_all(roundi(_cell * 0.43))
+		style.anti_aliasing = false
+		style.set_corner_radius_all(3)
 		style.set_border_width_all(maxi(1, roundi(_cell * 0.015)))
 	_pad.queue_redraw()
 
 func _draw_pad() -> void:
 	if not visible or not is_instance_valid(_player):
 		return
-	var font := TlaFont.cjk()
-	var size := maxi(11, roundi(_cell * 0.28))
+	var font := UI.font()
+	var size := clampi(roundi(_cell * 0.32), 12, 36)
 	for action: StringName in _zones:
 		var rect: Rect2 = _zones[action]
 		var pressed := _owners.values().has(action)
@@ -175,19 +178,19 @@ func _draw_pad() -> void:
 			label = "收起"
 		_pad.draw_style_box(_press_style if pressed else _style, rect)
 		var base := Vector2(rect.position.x, rect.get_center().y + (font.get_ascent(size) - font.get_descent(size)) * 0.5)
-		_pad.draw_string(font, base, label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, size, Color.BLACK if pressed else INK)
+		_pad.draw_string(font, base, label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, size, UI.INK if pressed else INK)
 		# 细短线表示可以持续按住，按下时整面反白。
 		if HOLD.has(action):
 			var mark := rect.get_center() + Vector2.DOWN * _cell * 0.247
 			var half := Vector2.RIGHT * _cell * 0.118
-			_pad.draw_line(mark - half, mark + half, Color.BLACK if pressed else RIM, maxf(1.0, _cell * 0.025), true)
+			_pad.draw_line(mark - half, mark + half, UI.INK if pressed else RIM, maxf(1.0, _cell * 0.025), true)
 	if _player.checklist_open():
 		return
 	var line := maxf(1.0, _cell * 0.018)
-	_pad.draw_circle(_stick_center, _stick_radius, Color(0.03, 0.03, 0.03, 0.52))
-	_pad.draw_arc(_stick_center, _stick_radius, 0.0, TAU, 64, INK if _down.has(&"sprint") else RIM, line, true)
+	_pad.draw_circle(_stick_center, _stick_radius, DARK)
+	_pad.draw_arc(_stick_center, _stick_radius, 0.0, TAU, 64, UI.LAMP if _down.has(&"sprint") else RIM, line, true)
 	var handle := _stick_center + _knob * _stick_radius * 0.72
-	_pad.draw_circle(handle, _stick_radius * 0.33, INK if _owners.values().has(&"move") else RIM, true, -1.0, true)
+	_pad.draw_circle(handle, _stick_radius * 0.33, UI.LAMP if _owners.values().has(&"move") else RIM, true, -1.0, true)
 	if _down.has(&"sprint"):
 		_pad.draw_arc(_stick_center, _stick_radius * 1.1, 0.0, TAU, 64, RIM, line, true)
 

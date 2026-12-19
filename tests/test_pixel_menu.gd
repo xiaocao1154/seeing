@@ -119,7 +119,7 @@ func _run() -> void:
 	menu._audio.confirm()
 	check(not menu._audio._sfx.playing,"菜单静音")
 	slider.value = 0.55
-	for key in ["街景","菜单字体","首页高对比","菜单动效"]:
+	for key in ["街景","界面字体","首页高对比","界面动效"]:
 		var option := _option(key)
 		check(option != null,"设置缺失 "+key)
 		if option:
