@@ -1,4 +1,12 @@
-# 像素关内界面与提示音 · 本地试玩
+# 1.0 交接
+
+从 `efbb0a008f4bedf000efd64a10e90b78eb629b52` 继续，分支 `codex/seeing-1-0`。按用户最新决定，1.0 是对外版本名，安卓内部版本升为 502。仅在独立分支同步源码。保留旧下载、main 和官网。用户自行提交 TapTap。不要把签名密钥、密码、私人音乐或玩家存档放入仓库。
+
+先读 [实测记录](V1_PLAYTEST.md) 和 [待办](TASKS.md)。练习在 scripts/community/practice_level.gd，保留社区周末队列。地道在 data/v4_neighborhood.json 配置。保持出口牌和中段按钮在各情境的可用点列表。改图后用 `python -B tools/render_v5_days.py` 更新七张平面图。
+
+工程用 Godot 4.3。项目内部名沿用旧版以兼容存档。安卓预设只产出未签名文件，发行时在工程外对齐并用原密钥签名。真机和无障碍真人首玩仍待测。
+
+# 像素关内界面与提示音 · 历史记录
 
 从 codex/pixel-menu 的 1dc30d08785d6861969af439cd0809327b87f8d2 新开 codex/pixel-hud。工程在 D:/六周展游戏-盲/seeing-pixel-hud。桌面「《盲》像素界面试玩」指向同名试玩目录下的 Windows/Seeing.exe，旁边另有 Web、预览和音效试听。原有入口不改。未上传、未改官网，旧曲仍仅本地使用。
 

@@ -46,6 +46,8 @@ func _run() -> void:
 	get_tree().quit(0 if _failed == 0 else 1)
 
 func _make_level(id: int) -> StructureBuilder:
+	if id in TlaProgress.PRACTICE_LEVELS:
+		return preload("res://scripts/community/practice_level.gd").new(id)
 	if TlaProgress.COMMUNITY_LEVELS.has(id):
 		return preload("res://scripts/community/neighborhood_level.gd").new(id)
 	match id:

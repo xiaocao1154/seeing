@@ -383,6 +383,30 @@ func _market(exchange: bool) -> void:
 			"沿街店取到邻居包裹，不会顶掉手里的购物袋")
 		await _walk([[74,88],[71,88]])
 		await _street("south_x", 1.0)
+		if OS.get_cmdline_user_args().has("--underpass"):
+			await _walk([[44,88],[44,76],[51.8,76],[51.35,74.25]])
+			await _at_point("south_rail")
+			_expect(_heard.contains("两道横纹"), "市场侧扶手有两道横纹")
+			await _walk([[50.9,70],[50.9,63],[50.9,59]])
+			_expect(_player.global_position.y < -0.95 and _level.active_region().id == "underpass"
+				and not _level.layout.on_road(_player.global_position) and not _level.layout.is_tactile(_player.global_position),
+				"下坡进入没有盲道的地道，未踩入车道")
+			_face(Vector2(50.9, 50))
+			Input.action_press("trail")
+			await _frames(16)
+			print("地道摸探 ", _player.global_position, " ", _player.active_touch.contact_body, " ", _level._touching_landmark)
+			_expect(_level._touching_landmark == &"passage_rail", "手能沿实际栏杆摸索")
+			await _walk([[50.9,56]])
+			_expect(_level._touching_landmark == &"rail_button", "沿扶手从栏杆摸到真实凸点")
+			Input.action_release("trail")
+			await _at_point("rail_button")
+			_expect(_heard.contains("物业侧出口"), "地道中段可按按钮确认另一端")
+			await _walk([[51.35,49],[51.35,37.65]])
+			await _at_point("north_rail")
+			_expect(_level._crossed_passage and _heard.contains("一道横纹") and _player.global_position.y > -0.1,
+				"上坡到物业侧，一道横纹可核实")
+			await _walk([[51.8,33],[51.8,29.5],[50,29.5],[50,24]])
+			return
 		await _walk([[44,88],[44,68],[26,68]])
 	await _walk([[26,65]])
 	await _street("west_z", 1.0)

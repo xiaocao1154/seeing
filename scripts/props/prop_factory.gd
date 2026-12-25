@@ -252,6 +252,4 @@ static func manhole_cover(obj_name: String = "ManholeCover") -> StaticBody3D:
 		var a := TAU * float(i) / 4.0
 		var d := Vector3(cos(a) * 0.44, 0.02, sin(a) * 0.44)
 		_seg(pts, d, -d)
-	var body := _make_body(obj_name, pts, Vector3(1.0, 0.06, 1.0), &"metal")
-	body.add_to_group("trippable")
-	return body
+	return _make_body(obj_name, pts, Vector3(1.0, 0.06, 1.0), &"metal")

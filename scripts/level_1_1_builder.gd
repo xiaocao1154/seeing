@@ -5,6 +5,12 @@ class_name Level11Builder
 # → S1-03 吸音棉盲区 + 贯穿金属管 → S1-04 出口。核心链条：撞棉墙困惑 → 发现金属管
 # → 敲管口 → 波头穿棉墙到远端 → 显影出口。
 
+const BELL_RANGE := 1.95
+var _bell: StaticBody3D
+var _under_bell := false
+var _bell_wait := 0.0
+var _ringer: AudioStreamPlayer3D
+
 func build() -> void:
 	_build_room_x("S1-00", 0.0, 6.0, 6.0, false, true, &"wood")
 	_build_corridor_x("C1-A", 3.0, 13.0, 2.6, &"wood")
@@ -42,13 +48,14 @@ func build() -> void:
 	# 明明有解却像"空气墙"。错位感还在（一北一南），但不再卡死人。
 	_add_structure("C1A_Baffle1", Vector3(7.0, 1.2, 0.95), Vector3(0.35, 2.4, 0.7), &"wood")
 	_add_structure("C1A_Baffle2", Vector3(10.2, 1.2, -0.95), Vector3(0.35, 2.4, 0.7), &"metal")
-	# S1-01 铃室：铃周围立柱阵，敲铃才照出通往 B 走廊的门。
+	# S1-01 铃室：可用拉绳复听，也可照常探杖通过。
 	_add_structure("S1_01_Pillar_N", Vector3(14.5, 1.3, 2.4), Vector3(0.55, 2.6, 0.55), &"wood")
 	_add_structure("S1_01_Pillar_S", Vector3(19.5, 1.3, -2.4), Vector3(0.55, 2.6, 0.55), &"wood")
 	_add_structure("S1_01_Block", Vector3(19.0, 0.45, 2.2), Vector3(1.4, 0.9, 1.4), &"carpet")
 	# P1-CHIME 校准铃抬到 2.4m：原来 y=1.05..1.95 正好卡在玩家身高上，
 	# 走到铃室就被自己的校准目标挡住。
-	_add_structure("P1-CHIME", Vector3(17.0, 2.4, 0.0), Vector3(0.55, 0.9, 0.55), &"metal")
+	_bell = _add_structure("P1-CHIME", Vector3(17.0, 2.4, 0.0), Vector3(0.55, 0.9, 0.55), &"metal")
+	_shape_chime()
 
 	# --- C1-B 地毯走廊（x 21→33）：高低错落障碍，地毯吸声、金属可传，选材有讲究 ---
 	# 走廊从 1.8m 加宽到 2.6m，否则两侧半墙一加就没有可走的缝。
@@ -110,3 +117,76 @@ func build() -> void:
 	add_child(exit)
 	exit.position = Vector3(74.6, 0.0, 0.0)
 	exit.setup(1, &"bars", "一楼大堂。门在这儿。", gate)
+
+# 拉绳可穿过，只有高处的金属钟体参与碰撞。绳圈与钟沿共用回声淡出。
+func _shape_chime() -> void:
+	var target := _bell.get_node("RevealTarget") as RevealTarget
+	var rim := PackedVector3Array()
+	var profile := [Vector2(0.08, 0.18), Vector2(0.17, 0.08), Vector2(0.2, -0.29),
+		Vector2(0.27, -0.4), Vector2(0.27, -0.44)]
+	for i in 12:
+		var a := TAU * i / 12.0
+		var b := TAU * (i + 1) / 12.0
+		var dir := Vector3(cos(a), 0, sin(a))
+		var next := Vector3(cos(b), 0, sin(b))
+		var last := Vector3.ZERO
+		for p: Vector2 in profile:
+			var here := dir * p.x + Vector3.UP * p.y
+			rim.append(here)
+			rim.append(next * p.x + Vector3.UP * p.y)
+			if last != Vector3.ZERO and i % 2 == 0:
+				rim.append(last)
+				rim.append(here)
+			last = here
+		for theta in [a, b]:
+			rim.append(Vector3(0, -0.97 + 0.095 * cos(theta), 0.078 * sin(theta)))
+	rim.append_array(PackedVector3Array([Vector3.UP * 0.18, Vector3.UP * 0.58,
+		Vector3.DOWN * 0.35, Vector3.DOWN * 0.875]))
+	var bell := CylinderMesh.new()
+	bell.height = 0.53
+	bell.top_radius = 0.12
+	bell.bottom_radius = 0.23
+	bell.radial_segments = 12
+	target.solid_mesh.position.y = -0.13
+	# 原模型已绑定退出时清理，换形状时沿用同一对节点。
+	target.solid_mesh.mesh = bell
+	target.edge_mesh.mesh = EdgeMeshFactory.segments(rim)
+
+# 站在铃下伸手即能碰到垂绳。铃只作声音锚点，不参与共鸣锁。
+func _near_bell() -> bool:
+	if not is_instance_valid(_bell):
+		return false
+	var player := get_tree().get_first_node_in_group("player") as FirstPersonPlayer
+	if not is_instance_valid(player) or not player.is_physics_processing():
+		return false
+	var offset := player.global_position - _bell.global_position
+	return Vector2(offset.x, offset.z).length() < BELL_RANGE
+
+func _physics_process(delta: float) -> void:
+	_bell_wait = maxf(0, _bell_wait - delta)
+	var nearby := _near_bell()
+	if nearby and not _under_bell:
+		TlaEvents.tactile_feedback.emit("摸到一根拉绳。按 E 摇铃。")
+	_under_bell = nearby
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("place") or not _near_bell():
+		return
+	get_viewport().set_input_as_handled()
+	if _bell_wait > 0:
+		return
+	_bell_wait = 1.8
+	(_bell.get_node("RevealTarget") as RevealTarget).trigger(1.0)
+	if DisplayServer.get_name() != "headless":
+		if _ringer == null:
+			_ringer = AudioStreamPlayer3D.new()
+			_ringer.stream = preload("res://assets/audio/chime.wav")
+			_ringer.bus = AudioBus.BUS_WORLD
+			_ringer.volume_db = -17
+			_bell.add_child(_ringer)
+		_ringer.play()
+	# 金属回声沿实际房间传播，照出门洞，但不能越墙或唤醒远处的锁。
+	var sonar := get_tree().get_first_node_in_group("bell_listener") as SonarSystem
+	if sonar:
+		sonar.bell_echo(_bell.global_position)
+	TlaEvents.story_line.emit("铃声绕着柱子回来。铺地毯的那一头，声音短些。", 3.4)

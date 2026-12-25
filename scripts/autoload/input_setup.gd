@@ -10,7 +10,7 @@ var _key_pattern := RegEx.new()
 const TOUCH_LABELS := {
 	"E": "互动", "Q": "聆听", "C": "摸探", "X": "扫探", "F": "回想",
 	"G": "清单", "V": "定位", "H": "收袋", "B": "护身", "J": "轻敲", "K": "重敲",
-	"Shift+V": "暂放", "Shift": "快走", "Tab": "记录", "TAB": "记录", "Esc": "暂停",
+	"Shift+V": "暂放", "Shift": "摇杆推过外圈", "Tab": "记录", "TAB": "记录", "Esc": "暂停",
 	"鼠标左键": "轻敲", "鼠标右键": "重敲", "左键": "轻敲", "右键": "重敲"
 }
 
@@ -56,9 +56,13 @@ func _ready() -> void:
 	_bind("tap", [_mouse(MOUSE_BUTTON_LEFT), _key(KEY_1), _key(KEY_J)])
 	_bind("heavy_tap", [_mouse(MOUSE_BUTTON_RIGHT), _key(KEY_2), _key(KEY_K)])
 	_bind("drag", [_key(KEY_C)])
-	# 真实模式：Shift 跑。沿墙摸行让给 C——跑和摸是互斥的两个状态，
+	# Shift 跑。沿墙摸行让给 C——跑和摸是互斥的两个状态，
 	# 挤在同一个键上必然出事（按着摸行键想跑，结果越走越慢）。
 	_bind("sprint", [_key(KEY_SHIFT)])
+	_bind("brake", [_key(KEY_SPACE)])
+	_bind("turn_left", [_key(KEY_COMMA)])
+	_bind("turn_right", [_key(KEY_PERIOD)])
+	_bind("field_guide", [_key(KEY_I)])
 	_bind("trail", [_key(KEY_C)])
 	_bind("sweep", [_key(KEY_X)])
 	_bind("upper_guard", [_key(KEY_B)])

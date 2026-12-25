@@ -1,7 +1,7 @@
 extends Node3D
 class_name SonarSystem
 
-# 声呐：准星射线撞击点 → 青蓝 3D 波纹 → 波前扫到结构 → 显影 + 回波反弹 → 褪回黑暗。
+# 声呐：准星射线撞击点 → 琥珀色 3D 波纹 → 波前扫到结构 → 显影 + 回波反弹 → 褪回黑暗。
 #
 # 三件事：
 # 1) 普通敲击：波纹以撞击点为圆心扩散；扫到的结构线框抬亮（轮廓），
@@ -31,7 +31,11 @@ var _trace_mesh: QuadMesh
 var _trace_texture: GradientTexture2D
 var street: StreetPerception
 
+func bell_echo(at: Vector3) -> void:
+	_spawn_pulse(at, Vector3.UP, 6.0 * TlaInjury.hearing_scale(), 1.7, 1.0, false, 0.0)
+
 func _ready() -> void:
+	add_to_group("bell_listener")
 	_plane_mesh = PlaneMesh.new()
 	_plane_mesh.size = Vector2(70.0, 70.0)
 	_trace_mesh = QuadMesh.new()
@@ -219,8 +223,8 @@ func _spawn_pulse(origin: Vector3, normal: Vector3, max_radius: float, life: flo
 	node.mesh = _plane_mesh
 	var shader_mat := ShaderMaterial.new()
 	shader_mat.shader = ECHO_SHADER
-	shader_mat.set_shader_parameter("u_sonar_color", TlaConfig.visual.sonar_color if street == null else Color(0.49, 0.49, 0.49))
-	shader_mat.set_shader_parameter("u_sonar_highlight", TlaConfig.visual.sonar_highlight if street == null else Color(0.78, 0.78, 0.78))
+	shader_mat.set_shader_parameter("u_sonar_color", TlaConfig.visual.sonar_color if street == null else Color("#bf904e"))
+	shader_mat.set_shader_parameter("u_sonar_highlight", TlaConfig.visual.sonar_highlight if street == null else Color("#ffe1a2"))
 	shader_mat.set_shader_parameter("u_ring_width", ring_width)
 	shader_mat.set_shader_parameter("u_ring_count", ring_count)
 	shader_mat.set_shader_parameter("u_ring_jitter", jitter)

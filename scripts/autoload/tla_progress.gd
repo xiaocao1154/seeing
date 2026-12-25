@@ -7,6 +7,7 @@ const SAVE_PATH := "user://tla_progress.cfg"
 const STORY_LEVEL: int = 100
 const NEIGHBORHOOD_LEVEL := 14
 const COMMUNITY_LEVELS: Array[int] = [14, 15, 16, 17, 18, 19, 20]
+const PRACTICE_LEVELS: Array[int] = [21, 22]
 const WEEKEND: Array[int] = [17, 18, 19, 20]
 const MIX_KEYS := ["master", "music", "ambience", "cues"]
 signal comfort_changed
@@ -57,6 +58,7 @@ static func playable_levels() -> Array[int]:
 	var levels := active_order().duplicate()
 	if not is_lite():
 		levels.append_array(COMMUNITY_LEVELS)
+		levels.append_array(PRACTICE_LEVELS)
 	return levels
 
 var selected_level: int = 1
@@ -123,6 +125,7 @@ func level_title(id: int) -> String:
 		11: "3-1  来不及了", 12: "3-2  喧嚣之中", 13: "3-3  顺路还饭盒", 14: "普通日 · 平凡的一天",
 		15: "赶集日 · 今晚做汤", 16: "施工日 · 换一条路", 17: "忙碌的星期六",
 		18: "同一条路 · 修整前", 19: "同一条路 · 修整后", 20: "星期天 · 留个座",
+		21: "练习 · 晒衣架下", 22: "练习 · 两只布袋",
 	}
 	return TITLES.get(id, "关卡 %d" % id)
 
@@ -142,6 +145,9 @@ func select(level_id: int) -> void:
 	_save()
 
 func enter_level(level_id: int, fresh_layout: bool = false, weekend_start: bool = false) -> void:
+	# 短练习记录通关，但不占用周末连玩或其他章节的续玩位置。
+	if level_id in PRACTICE_LEVELS and resume_level > 0 and resume_level not in PRACTICE_LEVELS:
+		return
 	if not playable_levels().has(level_id):
 		return
 	if fresh_layout and level_id in [15, 17]:

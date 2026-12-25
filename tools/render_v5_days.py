@@ -6,7 +6,8 @@ from render_v4_neighborhood_map import DATA, ROOT, render
 
 def build_day(key, row, layers):
     data = json.loads(DATA.read_text(encoding="utf-8"))
-    data.update(row, version="V5.0")
+    data.update(row, version="1.0")
+    data["spawn"] = row.get("spawn", data["spawn"])
     for name in row.get("layers", []):
         for group, entries in layers[name].items():
             if group == "noise":

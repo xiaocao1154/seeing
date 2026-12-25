@@ -136,7 +136,9 @@ func _layout() -> void:
 			upper.append_array([&"reposition", &"reposition_cancel"])
 		if life:
 			upper.append(&"recall")
-		if _player.guard_enabled:
+		if _level_id == 21:
+			lower.append(&"listen")
+		elif _player.guard_enabled:
 			lower.append(&"upper_guard")
 		if _player.has_shopping_bag():
 			lower.append(&"stow_bag")
@@ -144,10 +146,12 @@ func _layout() -> void:
 			lower.append(&"checklist_equip")
 	else:
 		upper.append_array([&"sweep", &"trail"])
-		if life or _level_id == 10:
+		if _level_id == 21:
+			upper.append(&"upper_guard")
+		elif life or _level_id == 10:
 			upper.append(&"listen")
 		lower.append_array([&"tap", &"heavy_tap"])
-		if life or _level_id in [8, 9, 10]:
+		if life or _level_id in [1, 8, 9, 10]:
 			lower.append(&"place")
 	for row in [lower, upper]:
 		for i in row.size():
@@ -279,7 +283,7 @@ func _move(position: Vector2) -> void:
 	_set_strength(&"move_right", value.x)
 	_set_strength(&"move_up", -value.y)
 	_set_strength(&"move_down", value.y)
-	var run := distance > (1.04 if _down.has(&"sprint") else 1.19) and (_player.condition != null or TlaInjury.realism)
+	var run := distance > (1.04 if _down.has(&"sprint") else 1.19)
 	for held: StringName in HOLD:
 		run = run and not _down.has(held)
 	_set_strength(&"sprint", 1.0 if run else 0.0)

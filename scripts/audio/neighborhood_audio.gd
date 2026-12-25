@@ -21,7 +21,8 @@ var _playback_available := false
 var _ending := false
 var _crates: AudioStreamPlayer3D
 var _knock_wait := 0.0
-var _second_knock := false
+var _knock_index := 0
+var _knock_count := 2
 
 func setup(street: StreetPerception, zones: Array) -> void:
 	_street = street
@@ -82,6 +83,13 @@ func place_produce_crates(at: Vector3) -> void:
 	add_child(_crates)
 	_crates.global_position = at
 
+func reserve_crates(reserved: bool) -> void:
+	_knock_count = 3 if reserved else 2
+	_knock_index = 0
+	_knock_wait = 0.45
+	if _crates != null:
+		_crates.set_meta("orientation_hint", "菜摊的木筐响了三下" if reserved else "菜摊上木筐碰了两下")
+
 # 摊主整理菜筐，声源固定在摊前。留出安静的间隔，便于听脚步和探杖。
 func _tick_crates(inside: bool, ear: Vector3, elapsed: float) -> void:
 	if _crates == null:
@@ -89,20 +97,20 @@ func _tick_crates(inside: bool, ear: Vector3, elapsed: float) -> void:
 	if not inside:
 		if _crates.playing:
 			_crates.stop()
-		_second_knock = false
+		_knock_index = 0
 		_knock_wait = 0.45
 		return
 	_knock_wait -= elapsed
 	if _knock_wait > 0.0:
 		return
-	_knock_wait = 3.2 if _second_knock else 0.34
+	_knock_wait = 3.2 if _knock_index == _knock_count - 1 else 0.34
 	if ear.distance_to(_crates.global_position) < _crates.max_distance:
 		var clear := _street.can_reach(ear, _crates.global_position)
-		_crates.volume_db = (-13.0 if _second_knock else -10.0) - (0.0 if clear else MAX_OCCLUSION_DB)
+		_crates.volume_db = (-13.0 if _knock_index == 1 else -10.0) - (0.0 if clear else MAX_OCCLUSION_DB)
 		_crates.attenuation_filter_cutoff_hz = 5000.0 if clear else 1500.0
-		_crates.pitch_scale = 1.08 if _second_knock else 0.96
+		_crates.pitch_scale = 1.08 if _knock_index == 1 else 0.96
 		_crates.play()
-	_second_knock = not _second_knock
+	_knock_index = (_knock_index + 1) % _knock_count
 
 func update_listener(region: Dictionary, elapsed: float) -> void:
 	if _ending or not is_instance_valid(_street) or not is_instance_valid(_street.player):

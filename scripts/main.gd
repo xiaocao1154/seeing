@@ -45,6 +45,8 @@ const GOALS: Dictionary = {
 	18: "把饭盒送到小巷东口老周家的架子上。巷子还在施工。",
 	19: "把饭盒送到老周家的架子上。巷子修好了，盲道和扶手都装上了。",
 	20: "周日长桌饭。去物业厅找七楼婆婆，桌上系着两个布结。",
+	21: "试试护身，探清脚下，再去院尾收衣服。按 F 回想。",
+	22: "帮姐姐取袋子。找敲两下的摊，摸到两个布结才拿。按 F 回想。",
 	STORY_LEVEL: "跟着这条线走。",
 	DEAD_END_LEVEL: "盲道把你带到哪儿，你就走到哪儿。",
 	BLOCKADE_LEVEL: "最后一段。过不去就敲那辆车。",
@@ -95,7 +97,7 @@ func _ready() -> void:
 		TlaProgress.selected_level = _level_id
 		TlaProgress.enter_level(_level_id)
 	# 真实模式是"进关前决定的事"，进关时一次性应用，中途不切换。
-	TlaInjury.set_realism(TlaProgress.realism)
+	TlaInjury.set_realism(TlaProgress.realism and _level_id not in TlaProgress.PRACTICE_LEVELS)
 	TlaEvents.level_completed.connect(_on_level_completed)
 	TlaEvents.player_died.connect(_on_player_died)
 	var player: FirstPersonPlayer = load("res://scenes/player.tscn").instantiate()
@@ -149,6 +151,7 @@ func _ready() -> void:
 
 	# 暂停菜单最后挂：layer 100，永远在最上面。
 	_pause_menu = PauseMenu.new()
+	_pause_menu.level_id = _level_id
 	_pause_menu.name = "PauseMenu"
 	add_child(_pause_menu)
 	var touch := preload("res://scripts/ui/touch_controls.gd").new()
@@ -179,6 +182,8 @@ func _ready() -> void:
 		_run_screenshot()
 
 func _make_level() -> StructureBuilder:
+	if _level_id in TlaProgress.PRACTICE_LEVELS:
+		return preload("res://scripts/community/practice_level.gd").new(_level_id)
 	if TlaProgress.COMMUNITY_LEVELS.has(_level_id):
 		return CommunityLevel.new(_level_id)
 	match _level_id:
@@ -250,9 +255,9 @@ func _parse_args() -> void:
 		_level_id = TlaProgress.selected_level
 
 func _input(event: InputEvent) -> void:
-	# M 回主菜单。ESC 已经被玩家脚本拿去做鼠标捕获，不能复用。
-	if not _market_retry_pending and event is InputEventKey and event.pressed and event.keycode == KEY_M:
-		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	# 误按 M 不应丢失整段路程。保留旧快捷键，回车确认后再离开。
+	if not _market_retry_pending and event.is_action_pressed("map") and _pause_menu.open():
+		_pause_menu.focus_exit()
 		get_viewport().set_input_as_handled()
 
 func _on_level_completed(level_id: int, _style: StringName) -> void:
@@ -286,8 +291,9 @@ func _on_level_completed(level_id: int, _style: StringName) -> void:
 		_pending_level = next_day
 		get_tree().reload_current_scene()
 		return
-	if TlaProgress.COMMUNITY_LEVELS.has(level_id):
-		TlaProgress.finish_route()
+	if level_id in TlaProgress.COMMUNITY_LEVELS or level_id in TlaProgress.PRACTICE_LEVELS:
+		if TlaProgress.resume_level == level_id or level_id in TlaProgress.COMMUNITY_LEVELS:
+			TlaProgress.finish_route()
 		await get_tree().create_timer(4.5).timeout
 		if is_inside_tree():
 			_transition.fade_out(0.65)

@@ -8,7 +8,7 @@
 <marker id="vehicles" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M1,1 L7,4.5 L1,8 Z" fill="#9e4637"/></marker>
 </defs>
 <rect x="0.00" y="0.00" width="1250.00" height="925.00" fill="#f5f1e7"/>
-<text x="63.00" y="57.00" font-size="39" text-anchor="start" font-weight="700" fill="#1b2832">《盲》 V5.0</text>
+<text x="63.00" y="57.00" font-size="39" text-anchor="start" font-weight="700" fill="#1b2832">《盲》 1.0</text>
 <text x="306.00" y="57.00" font-size="27" text-anchor="start" font-weight="700" fill="#1b2832">普通日 · 社区总平面</text>
 <text x="65.00" y="85.00" font-size="16" text-anchor="start" font-weight="400" fill="#475b62">住宅、市场、公交、公园与健康中心的连续空间</text>
 <g clip-path="url(#site)">
@@ -141,6 +141,17 @@
 <polyline points="249.02,266.12 229.88,266.12 229.88,419.24 229.88,521.32 229.88,546.84 344.72,546.84 344.72,674.44 408.52,674.44 510.60,674.44 536.12,674.44 536.12,559.60 708.38,559.60 708.38,521.32 708.38,419.24 708.38,374.58 561.64,374.58 561.64,253.36 679.03,253.36" fill="none" stroke="#42658b" stroke-width="6" stroke-dasharray="5 7" opacity=".8"/>
 <rect x="303.25" y="284.94" width="51.04" height="1.59" fill="#596367"/>
 <rect x="303.25" y="315.88" width="51.04" height="1.59" fill="#596367"/>
+<rect x="117.59" y="466.77" width="7.66" height="7.02" fill="#455454"/>
+<rect x="315.37" y="466.77" width="7.66" height="7.02" fill="#455454"/>
+<rect x="583.33" y="466.77" width="7.66" height="7.02" fill="#455454"/>
+<rect x="793.87" y="466.77" width="7.66" height="7.02" fill="#455454"/>
+<polyline points="64.00,444.76 880.64,444.76" fill="none" stroke="#506964" stroke-width="1.5" stroke-dasharray="8 6"/>
+<polyline points="64.00,495.80 880.64,495.80" fill="none" stroke="#506964" stroke-width="1.5" stroke-dasharray="8 6"/>
+<rect x="382.36" y="355.44" width="24.24" height="229.68" fill="#ffe6ad" stroke="#754426" stroke-width="1.8"/>
+<rect x="382.36" y="432.00" width="24.24" height="76.56" fill="#c9966c"/>
+<text x="312.18" y="476.66" font-size="14" text-anchor="start" font-weight="700" fill="#1b2832">桥下地道</text>
+<polyline points="383.00,301.21 394.48,301.21 394.48,354.16" fill="none" stroke="#ad8236" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="344.72,597.88 394.48,597.88 394.48,586.40" fill="none" stroke="#ad8236" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="166.08,189.56 249.02,189.56 249.02,266.12 561.64,266.12 561.64,253.36 676.48,253.36" fill="none" stroke="#ad8236" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="249.02,266.12 229.88,266.12 229.88,629.78 229.88,668.06 217.12,668.06" fill="none" stroke="#ad8236" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="229.88,546.84 344.72,546.84 344.72,674.44 624.16,674.44" fill="none" stroke="#ad8236" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -162,7 +173,7 @@
 <polyline points="263.69,285.26 263.69,319.07" fill="none" stroke="#39745e" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#npcs)"/>
 <polyline points="442.33,138.52 442.33,406.48" fill="none" stroke="#9e4637" stroke-width="2.2" stroke-dasharray="8 4" marker-end="url(#vehicles)"/>
 <polyline points="476.79,802.04 476.79,534.08" fill="none" stroke="#9e4637" stroke-width="2.2" stroke-dasharray="8 4" marker-end="url(#vehicles)"/>
-<polyline points="89.52,452.74 395.76,452.74" fill="none" stroke="#9e4637" stroke-width="2.2" stroke-dasharray="8 4" marker-end="url(#vehicles)"/>
+<polyline points="89.52,452.74 357.48,452.74" fill="none" stroke="#9e4637" stroke-width="2.2" stroke-dasharray="8 4" marker-end="url(#vehicles)"/>
 <polyline points="855.12,487.82 523.36,487.82" fill="none" stroke="#9e4637" stroke-width="2.2" stroke-dasharray="8 4" marker-end="url(#vehicles)"/>
 <circle cx="344.72" cy="170.42" r="7.00" fill="#7e9a73" stroke="#456f52" stroke-width="1.3"/>
 <circle cx="344.72" cy="170.42" r="2.00" fill="#456f52"/>
@@ -212,42 +223,48 @@
 <path d="M 293.04 293.38 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
 <path d="M 365.77 307.42 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
 <path d="M 546.33 232.77 l4 4 -4 4 -4 -4 z" fill="#805b24" stroke="#fff3ce" stroke-width="1.1"/>
+<circle cx="384.47" cy="357.03" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
+<text x="384.47" y="360.03" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">01</text>
+<circle cx="384.47" cy="583.52" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
+<text x="384.47" y="586.52" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">02</text>
+<circle cx="384.47" cy="470.28" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
+<text x="384.47" y="473.28" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">03</text>
 <circle cx="174.69" cy="198.17" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="174.69" y="201.17" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">01</text>
+<text x="174.69" y="201.17" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">04</text>
 <circle cx="583.65" cy="263.25" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="583.65" y="266.25" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">02</text>
+<text x="583.65" y="266.25" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">05</text>
 <circle cx="689.24" cy="253.36" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="689.24" y="256.36" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">03</text>
+<text x="689.24" y="256.36" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">06</text>
 <circle cx="218.72" cy="582.25" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="218.72" y="585.25" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">04</text>
+<text x="218.72" y="585.25" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">07</text>
 <circle cx="204.36" cy="655.30" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="204.36" y="658.30" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">05</text>
+<text x="204.36" y="658.30" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">08</text>
 <circle cx="197.98" cy="693.58" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="197.98" y="696.58" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">06</text>
+<text x="197.98" y="696.58" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">09</text>
 <circle cx="551.94" cy="683.24" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="551.94" y="686.24" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">07</text>
+<text x="551.94" y="686.24" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">10</text>
 <circle cx="631.82" cy="674.44" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="631.82" y="677.44" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">08</text>
+<text x="631.82" y="677.44" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">11</text>
 <circle cx="759.42" cy="381.73" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="759.42" y="384.73" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">09</text>
+<text x="759.42" y="384.73" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">12</text>
 <circle cx="823.22" cy="380.96" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="823.22" y="383.96" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">10</text>
+<text x="823.22" y="383.96" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">13</text>
 <circle cx="744.75" cy="550.67" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="744.75" y="553.67" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">11</text>
+<text x="744.75" y="553.67" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">14</text>
 <circle cx="781.56" cy="216.99" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="781.56" y="219.99" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">12</text>
+<text x="781.56" y="219.99" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">15</text>
 <circle cx="309.76" cy="325.45" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="309.76" y="328.45" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">13</text>
+<text x="309.76" y="328.45" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">16</text>
 <circle cx="235.62" cy="196.90" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="235.62" y="199.90" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">14</text>
+<text x="235.62" y="199.90" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">17</text>
 <circle cx="518.58" cy="274.10" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="518.58" y="277.10" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">15</text>
+<text x="518.58" y="277.10" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">18</text>
 <circle cx="666.91" cy="664.55" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="666.91" y="667.55" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">16</text>
+<text x="666.91" y="667.55" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">19</text>
 <circle cx="125.25" cy="671.89" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="125.25" y="674.89" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">17</text>
+<text x="125.25" y="674.89" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">20</text>
 <circle cx="274.54" cy="541.99" r="7.30" fill="#1e3c46" stroke="#f5f1e7" stroke-width="1.2"/>
-<text x="274.54" y="544.99" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">18</text>
+<text x="274.54" y="544.99" font-size="8.7" text-anchor="middle" font-weight="400" fill="white">21</text>
 <circle cx="166.08" cy="195.94" r="5.60" fill="#bc6041" stroke="white" stroke-width="1.5"/>
 <text x="116.95" y="169.78" font-size="13" text-anchor="start" font-weight="700" fill="#1b2832">住宅一楼</text>
 <text x="287.30" y="164.04" font-size="16" text-anchor="start" font-weight="700" fill="#1b2832">小区内院</text>
@@ -301,42 +318,48 @@
 <text x="914.00" y="345.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">浅灰：可进建筑　深灰：不可进</text>
 <text x="914.00" y="368.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">棕色封栏　紫色绕行　红色高障碍</text>
 <text x="914.00" y="409.00" font-size="23" text-anchor="start" font-weight="700" fill="#1b2832">交互与设施</text>
-<text x="914.00" y="433.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">01  门边的资料袋</text>
-<text x="1210.00" y="433.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(17.35, 13.35)</text>
-<text x="914.00" y="452.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">02  健康中心门牌</text>
-<text x="1210.00" y="452.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(81.45, 23.55)</text>
-<text x="914.00" y="471.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">03  健康中心登记前台</text>
-<text x="1210.00" y="471.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(98, 22)</text>
-<text x="914.00" y="490.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">04  市场入口门牌</text>
-<text x="1210.00" y="490.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(24.25, 73.55)</text>
-<text x="914.00" y="509.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">05  市场鲜菜摊</text>
-<text x="1210.00" y="509.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(22, 85)</text>
-<text x="914.00" y="528.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">06  市场暂放台</text>
-<text x="1210.00" y="528.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(21, 91)</text>
-<text x="914.00" y="547.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">07  杂货店门牌</text>
-<text x="1210.00" y="547.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(76.48, 89.38)</text>
-<text x="914.00" y="566.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">08  杂货店收银台</text>
-<text x="1210.00" y="566.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(89, 88)</text>
-<text x="914.00" y="585.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">09  公园步道牌</text>
-<text x="1210.00" y="585.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(109, 42.12)</text>
-<text x="914.00" y="604.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">10  公园长椅</text>
-<text x="1210.00" y="604.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(119, 42)</text>
-<text x="914.00" y="623.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">11  公交站牌</text>
-<text x="1210.00" y="623.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(106.7, 68.6)</text>
-<text x="914.00" y="642.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">12  公共设施门牌</text>
-<text x="1210.00" y="642.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(112.47, 16.3)</text>
-<text x="914.00" y="661.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">13  物业门牌</text>
-<text x="1210.00" y="661.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(38.52, 33.3)</text>
-<text x="914.00" y="680.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">14  住户楼出口凸字牌</text>
-<text x="1210.00" y="680.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(26.9, 13.15)</text>
-<text x="914.00" y="699.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">15  北横道东侧街边牌</text>
-<text x="1210.00" y="699.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(71.25, 25.25)</text>
-<text x="914.00" y="718.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">16  杂货店侧门门牌</text>
-<text x="1210.00" y="718.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(94.5, 86.45)</text>
-<text x="914.00" y="737.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">17  市场西侧入口牌</text>
-<text x="1210.00" y="737.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(9.6, 87.6)</text>
-<text x="914.00" y="756.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">18  市场外街的小摊</text>
-<text x="1210.00" y="756.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(33, 67.24)</text>
+<text x="914.00" y="433.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">01  物业侧扶手铭牌</text>
+<text x="1210.00" y="433.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(50.23, 38.25)</text>
+<text x="914.00" y="452.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">02  市场侧扶手铭牌</text>
+<text x="1210.00" y="452.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(50.23, 73.75)</text>
+<text x="914.00" y="471.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">03  地道中段凸点按钮</text>
+<text x="1210.00" y="471.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(50.23, 56)</text>
+<text x="914.00" y="490.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">04  门边的资料袋</text>
+<text x="1210.00" y="490.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(17.35, 13.35)</text>
+<text x="914.00" y="509.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">05  健康中心门牌</text>
+<text x="1210.00" y="509.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(81.45, 23.55)</text>
+<text x="914.00" y="528.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">06  健康中心登记前台</text>
+<text x="1210.00" y="528.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(98, 22)</text>
+<text x="914.00" y="547.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">07  市场入口门牌</text>
+<text x="1210.00" y="547.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(24.25, 73.55)</text>
+<text x="914.00" y="566.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">08  市场鲜菜摊</text>
+<text x="1210.00" y="566.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(22, 85)</text>
+<text x="914.00" y="585.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">09  市场暂放台</text>
+<text x="1210.00" y="585.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(21, 91)</text>
+<text x="914.00" y="604.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">10  杂货店门牌</text>
+<text x="1210.00" y="604.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(76.48, 89.38)</text>
+<text x="914.00" y="623.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">11  杂货店收银台</text>
+<text x="1210.00" y="623.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(89, 88)</text>
+<text x="914.00" y="642.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">12  公园步道牌</text>
+<text x="1210.00" y="642.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(109, 42.12)</text>
+<text x="914.00" y="661.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">13  公园长椅</text>
+<text x="1210.00" y="661.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(119, 42)</text>
+<text x="914.00" y="680.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">14  公交站牌</text>
+<text x="1210.00" y="680.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(106.7, 68.6)</text>
+<text x="914.00" y="699.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">15  公共设施门牌</text>
+<text x="1210.00" y="699.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(112.47, 16.3)</text>
+<text x="914.00" y="718.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">16  物业门牌</text>
+<text x="1210.00" y="718.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(38.52, 33.3)</text>
+<text x="914.00" y="737.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">17  住户楼出口凸字牌</text>
+<text x="1210.00" y="737.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(26.9, 13.15)</text>
+<text x="914.00" y="756.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">18  北横道东侧街边牌</text>
+<text x="1210.00" y="756.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(71.25, 25.25)</text>
+<text x="914.00" y="775.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">19  杂货店侧门门牌</text>
+<text x="1210.00" y="775.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(94.5, 86.45)</text>
+<text x="914.00" y="794.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">20  市场西侧入口牌</text>
+<text x="1210.00" y="794.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(9.6, 87.6)</text>
+<text x="914.00" y="813.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">21  市场外街的小摊</text>
+<text x="1210.00" y="813.00" font-size="13" text-anchor="end" font-weight="400" fill="#475b62">(33, 67.24)</text>
 <text x="914.00" y="844.00" font-size="14" text-anchor="start" font-weight="700" fill="#1b2832">环境声强参考（0 静 · 1 最嘈杂）</text>
 <text x="914.00" y="866.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">住宅 .13　公园 .16　健康中心 .19</text>
 <text x="914.00" y="888.00" font-size="14" text-anchor="start" font-weight="400" fill="#475b62">公交 .60　主街 .76　市场 0.91</text>

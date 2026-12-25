@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="THE LAST AXIOM - Phase 1"
-config/version="5.0-rc.1"
+config/version="1.0"
 config/icon="res://resources/echo.svg"
 run/max_fps.mobile=60
 config/quit_on_go_back=false

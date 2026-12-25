@@ -129,6 +129,18 @@ def marker_layers(parts, data):
         x, z = obj["position"]
         width, _, depth = obj["size"]
         parts.append(box([x-width/2, z-depth/2, x+width/2, z+depth/2], 'fill="#94393d" stroke="#94393d"'))
+    if "underpass" in data:
+        bridge = data["underpass"]
+        left, top, right, bottom = bridge["rect"]
+        mid = (top + bottom) / 2
+        for x in bridge["piers"]:
+            parts.append(box([x-.6, mid-.55, x+.6, mid+.55], 'fill="#455454"'))
+        for z in (mid-4, mid+4):
+            parts.append(line([[0,z],[128,z]], 'stroke="#506964" stroke-width="1.5" stroke-dasharray="8 6"'))
+        parts.append(box(bridge["rect"], 'fill="#ffe6ad" stroke="#754426" stroke-width="1.8"'))
+        parts.append(box([left, bridge["covered"][0], right, bridge["covered"][1]], 'fill="#c9966c"'))
+        x, y = xy([left - 11, mid + 1])
+        parts.append(label("桥下地道", x, y, 14, bold=True))
     for path in data["tactile_paths"]:
         parts.append(line(path["points"], f'stroke="{GOLD}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'))
     for group, tint, dash in [("npcs", WALKER, "4 3"), ("vehicles", TRAFFIC, "8 4")]:

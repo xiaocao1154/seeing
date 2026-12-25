@@ -3,7 +3,9 @@
   "coordinate_system": "x=east,z=south",
   "bounds": [0,0,128,112],
   "spawn": [16,13],
+  "underpass": {"rect":[49.9,38,53.7,74],"covered":[50,62],"drop":1.0,"deck_y":4.8,"piers":[9,40,82,115]},
   "regions": [
+    {"id":"underpass","label":"桥下地道","rect":[49.9,50,53.7,62],"noise":0.32,"familiarity":0.42,"space":"corridor"},
     {"id":"market_rest","label":"市场西门树荫","rect":[3.8,79.2,9.95,84.6],"noise":0.28,"familiarity":0.6,"space":"courtyard"},
     {"id":"home","label":"住宅楼内","rect":[6,5,24,18],"noise":0.13,"familiarity":0.95,"space":"corridor"},
     {"id":"clinic_hall","label":"社区健康中心·室内走廊","rect":[82,13,105,30],"noise":0.19,"familiarity":0.58,"space":"corridor"},
@@ -43,6 +45,8 @@
     {"id":"east_z","center":[101,56],"axis":"z","width":3.8,"span":12}
   ],
   "tactile_paths": [
+    {"id":"bridge_north","width":0.62,"points":[[50,29.5],[51.8,29.5],[51.8,37.8]]},
+    {"id":"bridge_south","width":0.62,"points":[[44,76],[51.8,76],[51.8,74.2]]},
     {"id":"home_exit","width":0.62,"points":[[16,12],[29,12],[29,24],[78,24],[78,22],[96,22]]},
     {"id":"west_market","width":0.62,"points":[[29,24],[26,24],[26,81],[26,87],[24,87]]},
     {"id":"south_shop","width":0.62,"points":[[26,68],[44,68],[44,88],[87.8,88]]},
@@ -123,7 +127,7 @@
   "vehicles": [
     {"id":"north_car","from":[59.3,4],"to":[59.3,46],"speed":5.3,"phase":0.18,"audible":true},
     {"id":"south_car","from":[64.7,108],"to":[64.7,66],"speed":5.45,"phase":0.61,"audible":true},
-    {"id":"west_car","from":[4,53.25],"to":[52,53.25],"speed":5.1,"phase":0.48,"audible":true},
+    {"id":"west_car","from":[4,53.25],"to":[46,53.25],"speed":5.1,"phase":0.48,"audible":true},
     {"id":"east_car","from":[124,58.75],"to":[72,58.75],"speed":5.27,"phase":0.76,"audible":true}
   ],
   "audio_zones": [
@@ -146,6 +150,9 @@
     {"id":"junction_air","position":[62,56],"stream":"res://assets/audio/ambience.wav","db":-28,"range":20}
   ],
   "points": [
+    {"id":"north_rail","label":"物业侧扶手铭牌","position":[50.23,38.25],"height":1.03},
+    {"id":"south_rail","label":"市场侧扶手铭牌","position":[50.23,73.75],"height":1.03},
+    {"id":"rail_button","label":"地道中段凸点按钮","position":[50.23,56],"height":0.02},
     {"id":"home_note","label":"门边的资料袋","position":[17.35,13.35],"height":1.23},
     {"id":"clinic_sign","label":"健康中心门牌","position":[81.45,23.55],"height":1.24},
     {"id":"clinic_desk","label":"健康中心登记前台","position":[98,22],"height":0.55},
@@ -172,6 +179,7 @@
     {"id":"quiet_market_route","label":"安静市场入口","points":[[26,68],[6,68],[6,86],[13,86],[20.5,86],[20.5,85]]},
     {"id":"park_visit","label":"公园休息与公共设施","points":[[101,41],[111,41],[116.5,41],[117.5,42],[116.5,41],[111,41],[111,15],[118,15]]},
     {"id":"works_bypass","label":"物业北巷 · 绕过封栏","points":[[37,29.5],[37,24],[46,24],[46,29.5],[50,29.5],[50,24]]},
-    {"id":"shop_side","label":"杂货店 · 东侧门","points":[[97.5,85],[89,85],[87.8,85],[87.8,88]]}
+    {"id":"shop_side","label":"杂货店 · 东侧门","points":[[97.5,85],[89,85],[87.8,85],[87.8,88]]},
+    {"id":"bridge_walk","label":"纸袋近路 · 扶手地道","points":[[44,88],[44,76],[51.8,76],[51.8,74],[51.8,38],[51.8,29.5],[50,29.5],[50,24]]}
   ]
 }

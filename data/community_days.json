@@ -4,9 +4,9 @@
     "market": {"label":"赶集日","works":false,"shop":"open","guide":true,"task":"shopping","layers":["fair"],"hidden_points":["home_note","clinic_desk"]},
     "works": {"label":"施工日","works":true,"shop":"open","guide":true,"task":"clinic"},
     "saturday": {"label":"忙碌的星期六","works":true,"shop":"open","guide":true,"task":"saturday","layers":["fair"]},
-    "before": {"label":"同一条路 · 修整前","works":true,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery"],"active_points":["lunch_drop","works_notice"]},
-    "after": {"label":"同一条路 · 修整后","works":false,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery","accessible"],"active_points":["lunch_drop"]},
-    "sunday": {"label":"星期天 · 留个座","works":false,"shop":"closed","guide":false,"task":"sunday","spawn":[37,29.5],"facing":180,"layers":["accessible","meal"],"active_points":["property_sign","tea_window","tea_books"]}
+    "before": {"label":"同一条路 · 修整前","works":true,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery"],"active_points":["north_rail","south_rail","rail_button","lunch_drop","works_notice"]},
+    "after": {"label":"同一条路 · 修整后","works":false,"shop":"closed","guide":false,"task":"delivery","spawn":[37,29.5],"layers":["delivery","accessible"],"active_points":["north_rail","south_rail","rail_button","lunch_drop"]},
+    "sunday": {"label":"星期天 · 留个座","works":false,"shop":"closed","guide":false,"task":"sunday","spawn":[37,29.5],"facing":180,"layers":["accessible","meal"],"active_points":["north_rail","south_rail","rail_button","property_sign","tea_window","tea_books"]}
   },
   "layers": {
     "meal": {

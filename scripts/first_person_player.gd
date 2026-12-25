@@ -19,9 +19,10 @@ const TAP_COOLDOWN_MSEC: int = 260     # 轻敲：短冷却，可连续点地探
 const HEAVY_COOLDOWN_MSEC: int = 950   # 重敲：距离远，冷却明显更长
 # 盲杖落点：身前 0.75m。杖本来就该往前点，反馈也不会被自己的脚挡住。
 const STRIKE_REACH: float = 0.75
-# 真实模式：跑起来是走路的 1.65 倍。这个倍数不是拍的——
-# 1.65×3.2≈5.3m/s，一个成年人快步跑的下限。再快就不是"盲人在跑"了。
-const SPRINT_MULTIPLIER: float = 1.65
+# 空旷处的短跑有明显收益。急停仍有一小段制动距离，急转和探路也要先减速。
+const SPRINT_MULTIPLIER := 2.0
+const BRAKE_RATE := 44.0
+const TURN_RATE := 1.35
 const ProtectiveArm := preload("res://scripts/player/protective_arm.gd")
 
 var _pitch: float = 0.0
@@ -38,10 +39,10 @@ var _hazard_release_left := 0.0
 var _has_bag := false
 var bag_stowed := false
 # 真实模式的碰撞反馈
-var _trip_ray: RayCast3D
 var _floor_ray: RayCast3D
 var _next_impact_msec: int = 0
-var _next_trip_msec: int = 0
+var _braking := false
+var _announce_stop := false
 var _bob_time: float = 0.0
 var _visual_stride := 0.0
 var _visual_speed := 0.0
@@ -61,6 +62,7 @@ var _market_head_hits := 0
 var _market_failed := false
 var _slice_contact_left := 0.0
 var _slice_contact_id := 0
+var _unresolved_run := Vector2.ZERO
 var _step_accum: float = 0.0
 var _feet: Array[MeshInstance3D] = []
 # 相机原始眼高（1.65）。所有起伏都必须叠在它上面，
@@ -86,7 +88,7 @@ func _ready() -> void:
 	_base_cam_height = head_camera.position.y
 	active_touch = ActiveTouch.new()
 	add_child(active_touch)
-	_build_trip_ray()
+	_build_floor_ray()
 	_build_feet()
 
 # 自己的脚。低头能看见两个鞋尖轮廓——这是全游戏唯一"你有多大"的参照。
@@ -109,18 +111,7 @@ func _build_feet() -> void:
 		mi.position = Vector3(0.115 * side, 0.030, -0.10)
 		_feet.append(mi)
 
-# 绊倒探测：脚踝高度、向前 0.95m 的一条水平射线。
-# 从场景里挂节点也行，但用代码建可以保证老人物场景不用改——
-# 异步加载的旧 .tscn 里没有这根射线，代码建就能兜住。
-func _build_trip_ray() -> void:
-	_trip_ray = RayCast3D.new()
-	_trip_ray.name = "TripRay"
-	_trip_ray.position = Vector3(0.0, -1.52, 0.0)   # 相机在 1.65m，减去 1.52 ≈ 离地 0.13m
-	_trip_ray.target_position = Vector3(0.0, 0.0, -0.95)
-	_trip_ray.collide_with_areas = false
-	_trip_ray.enabled = true
-	head_camera.add_child(_trip_ray)
-
+func _build_floor_ray() -> void:
 	# 脚下材质探测：竖直向下 1.9m，正好从眼高够到地面。
 	# 单独一根，不跟 ground_ray 抢位置（那根会被 _strike 挪到身前）。
 	_floor_ray = RayCast3D.new()
@@ -170,6 +161,13 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if event.is_action_pressed("rotate") and not checklist_open():
+		_pitch = 0.0
+		head_camera.rotation.x = 0.0
+		_look_lag.y = 0.0
+		TlaEvents.tactile_feedback.emit("头摆正了。")
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseMotion:
 		look_by(event.relative)
 		return
@@ -310,8 +308,23 @@ func _physics_process(delta: float) -> void:
 	var cfg: TlaPerceptionConfig = TlaConfig.perception
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var reading := checklist_open()
-	if reading:
+	var turn := Input.get_axis("turn_right", "turn_left")
+	if not reading and is_processing_input() and turn != 0.0:
+		rotate_y(turn * TURN_RATE * delta)
+	# 触屏松开摇杆也走同一段制动。刹住后不吃下一次方向输入。
+	var stop := Input.is_action_pressed("brake") or reading
+	if TlaInput.touch_enabled() and _sprinting and input_vec.is_zero_approx():
+		stop = true
+	if stop:
+		if not _braking:
+			_announce_stop = not reading and Vector2(velocity.x, velocity.z).length() > 0.45
+		_braking = true
+	elif Vector2(velocity.x, velocity.z).is_zero_approx() or not input_vec.is_zero_approx():
+		_braking = false
+	if _braking:
 		input_vec = Vector2.ZERO
+	else:
+		_announce_stop = false
 	var forward := -global_transform.basis.z
 	forward.y = 0.0
 	forward = forward.normalized()
@@ -319,7 +332,6 @@ func _physics_process(delta: float) -> void:
 	right.y = 0.0
 	right = right.normalized()
 
-	var realism: bool = TlaInjury.realism
 	guarding = guard_enabled and not (_checklist_selected or bag_in_hand()) and Input.is_action_pressed("upper_guard")
 	if guarding and _arm == null:
 		_arm = ProtectiveArm.new()
@@ -335,7 +347,7 @@ func _physics_process(delta: float) -> void:
 	if _slice_contact_left == 0.0:
 		_slice_contact_id = 0
 	var wants_sprint := not _market_failed and _impact_lock == 0.0 and Input.is_action_pressed("sprint") and not (trailing or sweeping or guarding)
-	_sprinting = (realism or condition != null) and wants_sprint and input_vec.length() > 0.15
+	_sprinting = wants_sprint and input_vec.length() > 0.15
 	if condition != null:
 		_sprinting = _sprinting and condition.can_sprint()
 		condition.tick(delta, input_vec.length() > 0.15, _sprinting)
@@ -364,6 +376,8 @@ func _physics_process(delta: float) -> void:
 	if TlaInput.touch_enabled():
 		wish *= input_vec.length()
 	var rate := cfg.move_acceleration if input_vec.length() > 0.0 else cfg.move_friction
+	if _braking or trailing or sweeping or guarding or _market_fall_left > 0.0:
+		rate = maxf(rate, BRAKE_RATE)
 	if _shove.length_squared() > 0.0004:
 		wish += _shove
 		rate = maxf(rate, SHOVE_DECAY)
@@ -381,7 +395,6 @@ func _physics_process(delta: float) -> void:
 	if not _check_slice_impact(pre_vel, cfg.walk_speed):
 		if not guard_enabled or not _check_upper_contact(delta):
 			_check_wall_impact(pre_vel)
-		_check_trip()
 	_update_footsteps(delta, speed)
 
 	_update_body_pose(delta)
@@ -390,10 +403,18 @@ func _physics_process(delta: float) -> void:
 	# 当前行动状态：只用来给 HUD 闪一下"你现在在做什么"。
 	# 不做常驻状态条——常驻就变成仪表盘，而这个游戏没有仪表盘。
 	var action: StringName = &"still"
+	var actual := Vector2(velocity.x, velocity.z).length()
+	var stopped := _announce_stop and actual < 0.05
+	if stopped or _impact_lock > 0.0 or reading:
+		_announce_stop = false
 	if sweeping:
 		action = &"sweep"
 	elif trailing:
 		action = &"trail"
+	elif stopped and _impact_lock <= 0.0 and not reading and not is_on_wall():
+		action = &"brake"
+	elif _sprinting and actual > cfg.walk_speed * 1.04:
+		action = &"sprint"
 	elif input_vec.length() > 0.15:
 		action = &"walk"
 	_set_action(action)
@@ -410,12 +431,23 @@ func _set_action(state: StringName, force: bool = false) -> void:
 # 标记只说明碰撞体是哪个部位的障碍。实际是否撞上由角色本次移动的碰撞决定。
 func _check_slice_impact(pre_vel: Vector3, walk_speed: float) -> bool:
 	var flat := Vector2(pre_vel.x, pre_vel.z)
+	# 地板和筐边同时相交时，滑动解算偶尔先清空水平速度，下一帧才返回筐的法线。
+	# 只在这一帧保留被吞掉的来速，且必须真的撞到实体、朝同侧继续跑才算。
+	var prior := _unresolved_run
+	_unresolved_run = Vector2.ZERO
+	var floor_only := is_on_floor()
 	for i in get_slide_collision_count():
 		var hit := get_slide_collision(i)
+		if hit.get_normal().y < 0.82:
+			floor_only = false
 		var body := hit.get_collider() as StaticBody3D
 		if body == null:
 			continue
 		var zone := StringName(body.get_meta("sprint_impact_zone", &""))
+		# 旧章节的路锥、树池和隔离柱也只在身体真实撞上时结算。
+		var legacy_trip := zone == &"" and body.is_in_group("trippable")
+		if legacy_trip:
+			zone = &"trip"
 		if zone not in [&"head", &"chest", &"trip"]:
 			continue
 		var normal := hit.get_normal()
@@ -425,7 +457,10 @@ func _check_slice_impact(pre_vel: Vector3, walk_speed: float) -> bool:
 		var same_contact := _slice_contact_id == body.get_instance_id()
 		if same_contact:
 			_slice_contact_left = 0.17
-		var into := -flat.dot(Vector2(normal.x, normal.z).normalized())
+		var horizontal := Vector2(normal.x, normal.z).normalized()
+		var into := -flat.dot(horizontal)
+		if into > 0.05 and _sprinting:
+			into = maxf(into, -prior.dot(horizontal))
 		if not same_contact and into > 0.05:
 			_slice_contact_id = body.get_instance_id()
 			_slice_contact_left = 0.17
@@ -436,16 +471,18 @@ func _check_slice_impact(pre_vel: Vector3, walk_speed: float) -> bool:
 					match zone:
 						&"head": TlaEvents.tactile_feedback.emit("额前擦到了横杆。")
 						&"chest": TlaEvents.tactile_feedback.emit("胸前抵到了架沿。")
-						&"trip": TlaEvents.tactile_feedback.emit("脚尖碰到了低筐。")
+						&"trip": TlaEvents.tactile_feedback.emit("脚尖碰到了障碍。" if legacy_trip else "脚尖碰到了低筐。")
 				# 轻触只提示，沿用同一碰撞体的去重，不触发受伤事件。
 				TlaEvents.market_contact.emit(zone)
 			else:
-				_apply_slice_impact(zone)
-		# Never on the same tick fall through to legacy wall/upper hazard/trip.
+				_apply_slice_impact(zone, into if legacy_trip else 0.0)
+		# 单次接触只归一类，不同时结算撞墙或上身碰撞。
 		return true
+	if floor_only and _sprinting and flat.length() > walk_speed * 1.04 and Vector2(velocity.x, velocity.z).length() < 0.5:
+		_unresolved_run = flat
 	return false
 
-func _apply_slice_impact(zone: StringName) -> void:
+func _apply_slice_impact(zone: StringName, legacy_trip_speed := 0.0) -> void:
 	var kind := "market_head"
 	var severity := 0.53
 	var line := "额角撞到硬边。我下意识收了下下巴。"
@@ -463,7 +500,7 @@ func _apply_slice_impact(zone: StringName) -> void:
 		severity = 0.58
 		line = "脚尖勾住了什么。我摔了下去，一只手撑住地。"
 		_impact_lock = 1.34
-		_impact_stumble = 0.49
+		_impact_stumble = 1.02
 	if zone == &"head":
 		_market_head_hits += 1
 		if _market_head_hits >= 3:
@@ -478,11 +515,14 @@ func _apply_slice_impact(zone: StringName) -> void:
 	velocity.z *= 0.0 if zone == &"trip" else 0.28
 	TlaEvents.impact_hit.emit(kind, severity)
 	TlaEvents.story_line.emit(line, 2.2)
-	if zone != &"chest":
+	if legacy_trip_speed > 0.0:
+		TlaInjury.apply_impact("trip", legacy_trip_speed)
+	elif zone != &"chest":
 		market_accident.emit(zone, _market_failed and zone == &"head")
 
 func reset_market_accidents() -> void:
 	_market_failed = false
+	_unresolved_run = Vector2.ZERO
 	_market_head_hits = 0
 	_market_fall_left = 0.0
 	_market_fall_view = 0.0
@@ -557,34 +597,6 @@ func _check_wall_impact(pre_vel: Vector3) -> void:
 		TlaInjury.apply_impact("wall", impact)
 		TlaEvents.story_line.emit("额头撞在墙上。", 1.8)
 		return
-
-# 绊倒：脚踝高度踢到东西。只认 group("trippable") 的低矮物，
-# 不然盲道砖、地板接缝会把人一路绊死。
-func _check_trip() -> void:
-	if not TlaInjury.realism or _trip_ray == null:
-		return
-	if Time.get_ticks_msec() < _next_trip_msec:
-		return
-	var flat := Vector2(velocity.x, velocity.z).length()
-	if flat < 3.0:
-		return
-	_trip_ray.force_raycast_update()
-	if not _trip_ray.is_colliding():
-		return
-	var body := _trip_ray.get_collider()
-	if body == null or not (body is Node):
-		return
-	var node := body as Node
-	if node.has_meta("sprint_impact_zone") or not node.is_in_group("trippable"):
-		return
-	_next_trip_msec = Time.get_ticks_msec() + 2200
-	# 跑起来更容易绊：速度快，脚来不及抬。
-	if randf() > (0.62 if _sprinting else 0.40):
-		return
-	TlaEvents.impact_hit.emit("trip", clampf(flat / 5.5, 0.3, 1.0))
-	TlaInjury.apply_impact("trip", flat)
-	velocity *= 0.25
-	TlaEvents.story_line.emit("脚下被绊了一下，你扶住了自己。", 2.0)
 
 # 脚步：按"走过的距离"触发，不按时间。
 # 按时间触发的话，慢走时脚步会拖在地上，快跑时又像在抽搐——

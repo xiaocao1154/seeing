@@ -45,20 +45,37 @@ func _run() -> void:
 		await _walk([[26,46]])
 	print("直道耗时 %.2f 秒，剩余 %.2f 秒" % [start - _level.remaining, _level.remaining])
 	await _street("west_z", -1.0)
-	await _walk([[26,68],[26,73],[25.35,73.4]])
+	await _walk([[26,68]])
+	if args.has("--reserve"):
+		await _walk([[26,68.55],[33,68.55]])
+		await _at_point("market_outdoor_stall")
+		_expect(not _level._reserved and not _level._has_groceries, "询问外摊时不自动代选")
+		await _at_point("market_outdoor_stall")
+		_expect(_level._reserved and not _level._has_groceries, "约定三响后仍要入场取菜")
+		await _walk([[26,68.55]])
+	await _walk([[26,73],[25.35,73.4]])
 	await _at_point("market_sign")
 	print("到北门余时 %.2f 秒" % _level.remaining)
 	await _walk([[26,74.5],[26,79.5]])
 	if args.has("--fall"):
-		await _walk([[29.45,79.45]])
+		# 先横穿两排摊架间的空隙，给脚尖留出真实起跑距离。
+		await _walk([[26,79.2],[29.45,79.2]])
 		_face(Vector2(29.45,81))
 		Input.action_press("sprint")
 		Input.action_press("move_up")
-		await _frames(40)
+		var trip_peak := 0.0
+		var start_at := _player.global_position
+		for frame in 40:
+			await _frames(1)
+			trip_peak = maxf(trip_peak, _player.velocity.z)
+			if _hits.has("trip"):
+				break
+		print("绊倒前起点 %s，峰值 %.2f 米每秒，落点 %s" % [start_at, trip_peak, _player.global_position])
+		_expect(trip_peak > TlaConfig.perception.walk_speed * 1.04, "绊倒前实际跑起来")
 		Input.action_release("sprint")
 		Input.action_release("move_up")
 		_expect(_hits.count("trip") == 1 and _player.visual_camera.transform == Transform3D.IDENTITY, "关动效后从摊边真实绊倒一次")
-		await _frames(70)
+		await _frames(90)
 		await _walk([[29.45,79.5],[26,79.5]])
 		if args.has("--aid"):
 			await _walk([[26,73],[27.4,73]])
@@ -68,10 +85,15 @@ func _run() -> void:
 			_expect(TlaProgress.market_care(17).is_empty(), "只听报价未扣费")
 			_key(KEY_E)
 			_expect(TlaProgress.market_care(17).get("fee") == 28, "确认求助一次")
+			_key(KEY_E)
+			_expect(TlaProgress.market_care(17).get("fee") == 28, "重复碰触值班台不重复扣费")
 			await _walk([[26,73],[26,79.5]])
 	await _walk([[26,83.5],[20.5,84],[20.9,85]])
 	await _at_point("market_stall")
-	await _at_point("market_stall")
+	if args.has("--reserve"):
+		_expect(_level._has_groceries and not _level._reserved, "凭三响约定一次取货，并结束预留")
+	else:
+		await _at_point("market_stall")
 	_expect(_level._has_groceries, "摊前询价并拿到食材")
 	await _walk([[20.5,83.5],[26,83.5],[26,68],[26,65]])
 	await _street("west_z", 1.0)

@@ -20,6 +20,12 @@ func _run() -> void:
 	get_tree().current_scene = main
 	var day := get_tree().get_first_node_in_group("life_levels") as NeighborhoodLevel
 	_player = day.perception.player
+	# 窗口测试时隔离桌面上的实际键鼠，保留脚本发出的动作和真实混音。
+	for action in InputMap.get_actions():
+		InputMap.action_erase_events(action)
+		Input.action_release(action)
+	_player.set_process_input(false)
+	main.set_process_input(false)
 	await _frames(35)
 	_voices = get_tree().root.find_children("SfxVoice*", "AudioStreamPlayer", true, false)
 	_expect(not _voices.is_empty(), "找到实际效果声播放器")
@@ -109,6 +115,7 @@ func _stereo(stall: AudioStreamPlayer3D) -> void:
 	AudioServer.remove_bus(bus)
 	await _position(26, 72)
 	await _frames(65)
+	print("离场采样 ", _player.global_position, " ", (get_tree().get_first_node_in_group("life_levels") as NeighborhoodLevel).active_region().id)
 	_expect(not stall.playing, "离开摊区停声")
 	await _position(26, 82.2)
 	_player.rotation.y = atan2(4.0, -2.8)

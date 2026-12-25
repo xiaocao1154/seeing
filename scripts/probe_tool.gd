@@ -2,17 +2,19 @@ extends Node3D
 class_name ProbeTool
 
 # 手持探测杆：世界空间节点挂在相机下，不是 2D 贴图。
-# 深色金属主体 + 冷白发光端 + 少量机械结构，从屏幕右下方入画。
+# 暖白折叠杖、深色橡胶握把、反光带和滚动杖头。
 # 敲击动画由 play_strike() 触发，与射线声波同帧（第二阶段声波订阅 TlaEvents）。
 
 var _base_position: Vector3 = Vector3(0.34, -0.30, -0.62)
-var _base_rotation: Vector3 = Vector3(7.0, -13.0, -20.0)
+var _base_rotation: Vector3 = Vector3(2.0, 7.0, -13.0)
 var _tip_mat: StandardMaterial3D
 var _tip: MeshInstance3D
-var _monochrome := false
+var _rod: Node3D
+var _soft_tip := false
 var _strike_motion: Tween
 var _sweeping := false
 const TIP_ENERGY: float = 2.4
+
 # 熄灭态：几乎全黑，但仍留一点体积感，避免看起来像"探测杆断了"
 const TIP_DARK: Color = Color(0.035, 0.045, 0.055, 1.0)
 
@@ -21,67 +23,83 @@ func _ready() -> void:
 	rotation_degrees = _base_rotation
 	_build()
 
+func _paint(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	return mat
+
 func _build() -> void:
-	var metal := StandardMaterial3D.new()
-	metal.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	# 线性值 0.02 → sRGB 约 0.16，暗但仍能读出金属体积，不抢发光端的注意力。
-	metal.albedo_color = Color(0.020, 0.024, 0.028, 1.0)
+	# 握把以手心为原点。扫探时只让杖身适配接触距离，不拉长手臂。
+	_rod = Node3D.new()
+	_rod.name = "FoldingCane"
+	add_child(_rod)
+	var rubber := _paint(Color("#241e20"))
+	var band := _paint(Color("#a37339"))
+	var grip := _paint(Color("#47403b"))
+	var chalk := _paint(Color("#afa58e"))
+	var tape := _paint(Color("#b74d36"))
+	var skin := _paint(Color("#6a5141"))
+	var shadow := _paint(Color("#47342c"))
+	var sleeve := _paint(Color("#242738"))
+	_segment(_rod, "Shaft", 0.0, -0.89, 0.011, 0.009, chalk)
+	for joint in [-0.29, -0.57]:
+		_segment(_rod, "Joint", joint, joint - 0.026, 0.013, 0.012, rubber)
+		_segment(_rod, "Brass", joint, joint - 0.006, 0.0135, 0.0135, band)
+	_segment(_rod, "Reflector", -0.71, -0.84, 0.0105, 0.0105, tape)
+	_segment(_rod, "Socket", -0.86, -0.91, 0.012, 0.014, rubber)
+	_segment(_rod, "Axle", -0.88, -0.90, 0.014, 0.014, band)
+	_tip_mat = _paint(TlaConfig.visual.probe_tip_color)
+	_tip_mat.emission_enabled = true
+	_tip_mat.emission = TlaConfig.visual.sonar_color
+	_tip_mat.emission_energy_multiplier = TIP_ENERGY
+	_tip = _segment(_rod, "EmissiveTip", -0.91, -0.952, 0.019, 0.022, _tip_mat)
+	_segment(self, "Grip", 0.12, -0.08, 0.022, 0.018, rubber)
+	_segment(self, "GripRim", -0.075, -0.092, 0.021, 0.015, band)
+	for i in 4:
+		var z := -0.070 + i * 0.012
+		_segment(self, "Rib", z, z + 0.006, 0.020, 0.020, grip)
+	var arm := _segment(self, "Forearm", 0.50, 0.13, 0.074, 0.048, sleeve)
+	arm.position += Vector3(0.048, -0.066, 0)
+	arm.rotation_degrees += Vector3(17, 12, 0)
+	_segment(self, "Cuff", 0.173, 0.115, 0.050, 0.046, grip)
+	_segment(self, "Wrist", 0.124, 0.061, 0.038, 0.039, shadow)
+	_round("Palm", Vector3(0.013, -0.008, 0.046), Vector3(0.036, 0.037, 0.063), skin)
+	for i in 4:
+		_round("Knuckle", Vector3(-0.012, -0.019, 0.001 + i * 0.024),
+			Vector3(0.023, 0.023, 0.012), skin if i < 2 else shadow)
+	_round("Thumb", Vector3(-0.012, 0.017, 0.022), Vector3(0.018, 0.017, 0.048), skin).rotation_degrees.x = -9
 
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_mat.albedo_color = Color(0.055, 0.068, 0.078, 1.0)
+func _segment(parent: Node3D, tag: String, start: float, end: float, r0: float, r1: float, mat: Material) -> MeshInstance3D:
+	var cylinder := CylinderMesh.new()
+	cylinder.radial_segments = 10
+	cylinder.rings = 0
+	cylinder.height = absf(end - start)
+	cylinder.bottom_radius = r0
+	cylinder.top_radius = r1
+	var part := MeshInstance3D.new()
+	part.name = tag
+	EdgeMeshFactory.apply_mesh(part, cylinder)
+	part.rotation_degrees.x = -90
+	part.position.z = (start + end) * 0.5
+	part.material_override = mat
+	parent.add_child(part)
+	return part
 
-	var tip_mat := StandardMaterial3D.new()
-	tip_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	tip_mat.albedo_color = TlaConfig.visual.probe_tip_color
-	tip_mat.emission_enabled = true
-	tip_mat.emission = TlaConfig.visual.sonar_color
-	tip_mat.emission_energy_multiplier = TIP_ENERGY
-	_tip_mat = tip_mat
-
-	# 主杆，沿 -Z 指向准星。细长是"探测杆"的辨识关键——粗了会像刀或扳手。
-	_add_box("Shaft", Vector3(0.0, 0.0, -0.30), Vector3(0.020, 0.020, 0.62), metal)
-	# 握把与两道机械环
-	_add_box("Grip", Vector3(0.0, 0.0, 0.03), Vector3(0.034, 0.034, 0.14), ring_mat)
-	_add_box("CollarA", Vector3(0.0, 0.0, -0.17), Vector3(0.036, 0.036, 0.018), ring_mat)
-	_add_box("CollarB", Vector3(0.0, 0.0, -0.47), Vector3(0.030, 0.030, 0.016), ring_mat)
-	# 侧挂结构（少量机械感，不喧宾夺主）
-	_add_box("SideBracket", Vector3(0.026, 0.016, -0.11), Vector3(0.012, 0.030, 0.10), ring_mat)
-
-	# --- 小臂与手 ---
-	# 之前只有一根杆，画面右下角孤零零一截，玩家没有"这是我的手"的感觉，
-	# 于是整个人的存在感只剩一个针尖，任何牌子、任何车都显得比他大。
-	# 补上小臂和握拳之后，杆子才连到身体上，"我在这个世界里有多高"才有参照。
-	var arm_mat := StandardMaterial3D.new()
-	arm_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	# 比杆子稍亮一档：手臂离眼睛更近，暗到看不见就白做了
-	arm_mat.albedo_color = Color(0.052, 0.060, 0.068, 1.0)
-
-	_add_box("Forearm", Vector3(0.008, -0.020, 0.30), Vector3(0.082, 0.082, 0.44), arm_mat)
-	_add_box("Fist", Vector3(0.0, -0.004, 0.075), Vector3(0.062, 0.070, 0.13), arm_mat)
-	# 手腕上一道细环，让"手—腕—杆"三段能分开读
-	_add_box("WristRing", Vector3(0.0, 0.0, 0.145), Vector3(0.048, 0.052, 0.012), ring_mat)
-
-	var tip := MeshInstance3D.new()
-	tip.name = "EmissiveTip"
+func _round(tag: String, center: Vector3, radii: Vector3, mat: Material) -> MeshInstance3D:
 	var sphere := SphereMesh.new()
-	sphere.radius = 0.020
-	sphere.height = 0.040
-	EdgeMeshFactory.apply_mesh(tip, sphere)
-	tip.position = Vector3(0.0, 0.0, -0.62)
-	tip.material_override = tip_mat
-	add_child(tip)
-	_tip = tip
-
-func _add_box(obj_name: String, pos: Vector3, size: Vector3, mat: Material) -> void:
-	var mi := MeshInstance3D.new()
-	mi.name = obj_name
-	var box := BoxMesh.new()
-	box.size = size
-	EdgeMeshFactory.apply_mesh(mi, box)
-	mi.material_override = mat
-	add_child(mi)
-	mi.position = pos
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	sphere.radial_segments = 10
+	sphere.rings = 5
+	var part := MeshInstance3D.new()
+	part.name = tag
+	EdgeMeshFactory.apply_mesh(part, sphere)
+	part.scale = radii
+	part.position = center
+	part.material_override = mat
+	add_child(part)
+	return part
 
 # 敲击动画。旧版只沿 +Z 平移 0.035m——那点位移在 1600p 下基本看不出来，
 # 玩家的感受就是"按了没反应"。现在改成真正的"挥杆"：
@@ -90,13 +108,13 @@ func _add_box(obj_name: String, pos: Vector3, size: Vector3, mat: Material) -> v
 #   3) 重敲的行程和角度都明显大于轻敲——力度差异要看得见，不只听得见
 # absorbed = 敲在吸音棉上：杆子沉下去、几乎不弹，发光端熄灭。
 func use_grayscale() -> void:
-	_monochrome = true
+	_soft_tip = true
 	if _tip_mat != null:
 		_tip_mat.albedo_color = _tip_color()
-		_tip_mat.emission = Color(0.58, 0.58, 0.58)
+		_tip_mat.emission = Color("#968464")
 
 func _tip_color() -> Color:
-	return Color(0.81, 0.81, 0.81) if _monochrome else TlaConfig.visual.probe_tip_color
+	return Color("#dfcfac") if _soft_tip else TlaConfig.visual.probe_tip_color
 
 func pose_sweep(point: Vector3) -> void:
 	if not _sweeping:
@@ -110,19 +128,23 @@ func pose_sweep(point: Vector3) -> void:
 	var distance := global_position.distance_to(point)
 	if distance > 0.03:
 		look_at(point, Vector3.UP)
-		scale.z = distance / absf(_tip.position.z)
+		_rod.scale.z = distance / absf(_tip.position.z)
 
 func end_sweep() -> void:
 	_sweeping = false
 	position = _base_position
 	rotation_degrees = _base_rotation
-	scale.z = 1.0
+	_rod.scale.z = 1.0
 
 func play_strike(is_heavy: bool, absorbed: bool = false) -> void:
 	if _sweeping:
 		end_sweep()
 	if _strike_motion != null and _strike_motion.is_valid():
 		_strike_motion.kill()
+	# 连敲打断吸音动画时，先恢复杖头，避免下一敲仍处于熄灭状态。
+	_tip_mat.albedo_color = _tip_color()
+	_tip_mat.emission_energy_multiplier = TIP_ENERGY
+	_tip.scale = Vector3.ONE
 	if absorbed:
 		# 发光端熄灭 0.55s 才恢复：这是玩家唯一能立刻看见的"没有回声"信号。
 		# 注意材质是 UNSHADED，可见亮度来自 albedo_color 而不是 emission

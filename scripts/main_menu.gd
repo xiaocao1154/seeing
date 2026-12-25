@@ -118,7 +118,7 @@ func _build_home() -> void:
 	_footer_button(footer,"制作与致谢",_credits)
 	if not _touch:
 		_put_label(_home,"↑ ↓  选择    回车  确认",Vector2(835,669),18,SOFT)
-	var version := _put_label(_home, TlaDeveloper.version_text() if TlaDeveloper.available() else "V5 · 预览", Vector2(1066,669),20,MUTED)
+	var version := _put_label(_home, TlaDeveloper.version_text(), Vector2(1066,669),20,MUTED)
 	version.name = "VersionLabel"
 	if TlaDeveloper.available():
 		version.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -364,7 +364,7 @@ func _choose_day() -> void:
 	days.add_theme_constant_override("h_separation", 12)
 	days.add_theme_constant_override("v_separation", 8)
 	_page_body.add_child(days)
-	for id in [14, 15, 16, 17, 18, 20]:
+	for id in [14, 15, 16, 17, 18, 20, 21, 22]:
 		var button := _button(days, TlaProgress.level_title(id), func() -> void: _start(id, true))
 		_chapter_buttons.append(button)
 	_chapter_buttons.append(_button(_page_body, "连着玩  ·  那些周末", func() -> void: _start(17, true, true)))
@@ -380,6 +380,8 @@ func _open_chapters() -> void:
 			_page_line("第三章   恢复生活", MUTED)
 		elif id == TlaProgress.NEIGHBORHOOD_LEVEL:
 			_page_line("社区  ·  自由走访", MUTED)
+		elif id == 21:
+			_page_line("社区  ·  生活练习", MUTED)
 		var complete: bool = TlaProgress.is_completed(id) or (id == 100 and TlaProgress.story_completed)
 		var text := TlaProgress.level_title(id) + ("     已完成" if complete else "")
 		_chapter_buttons.append(_button(_page_body, text, func() -> void: _start(id, true)))
@@ -402,27 +404,9 @@ func _open_archives() -> void:
 
 func _open_controls() -> void:
 	_open_page("操作说明")
-	if _touch:
-		_page_line("横过手机，左下摇杆走路，空白处滑动转头。在社区，摇杆推出圆圈可以加速。", WHITE)
-		_page_line("点轻敲、重敲听远近。按住扫探、摸探或聆听，同时滑动就能转身。靠近门牌或人，点互动。", SOFT)
-		_page_line("点更多找回想、记录和清单。在清单上按住滑动摸读，点收起换回盲杖。", SOFT)
-		_page_line("遇到推搡或封路，可以点更多里的定位，重新摸听周围，再点一次确认。", SOFT)
-		_page_line("周日长桌饭，听到两下敲桌声可以回敲两下，也可以摸桌沿找两个布结。", SOFT)
-		return
-	for line: String in [
-		"W A S D / 方向键    移动     鼠标    转动视角",
-		"左键 / J    轻敲       右键 / K    重敲",
-		"按住 X    盲杖扫探     按住 C    摸探 / 扶边",
-		"社区    按住 B 抬臂防护     H 将购物袋收进背包或取出",
-		"E    摸读 / 问路",
-		"朝声音按住 Q    专注聆听",
-		"F    回想任务和摸过的地标",
-		"被推偏或遇到封路时    V    整理 / 确认朝向    Shift+V    暂放",
-		"Shift    跑步（真实模式和第三章）",
-		"G    清单 / 盲杖（社区和 3-2）。手持清单时，右键开合，按住左键滑动摸读。",
-		"Tab    我的记录     Esc    暂停     F11    全屏 / 窗口",
-	]:
-		_page_line(line, SOFT)
+	for row in preload("res://scripts/ui/field_guide.gd").rows(0, _touch):
+		_page_line("%s    %s" % row, SOFT)
+
 
 func _open_settings() -> void:
 	_open_page("游戏设置")

@@ -9,6 +9,7 @@ var data: Dictionary
 var day: Dictionary
 var _areas: Array[Dictionary] = []
 var _tiles: Array[Dictionary] = []
+var passage: Rect2
 
 func load_data(level_id := 14) -> bool:
 	var json := JSON.new()
@@ -16,6 +17,7 @@ func load_data(level_id := 14) -> bool:
 		push_error("社区布置读取失败：" + json.get_error_message())
 		return false
 	data = json.data
+	passage = rectangle(data.underpass.rect)
 	var config := JSON.new()
 	if config.parse(FileAccess.get_file_as_string(DAYS)) != OK or not DAY_KEYS.has(level_id):
 		push_error("缺少社区情境配置")
@@ -76,6 +78,8 @@ func region_at(at: Vector3) -> Dictionary:
 
 func on_road(at: Vector3) -> bool:
 	var p := Vector2(at.x, at.z)
+	if passage.has_point(p):
+		return false
 	for road: Dictionary in data["roads"]:
 		if rectangle(road["rect"]).has_point(p):
 			return true

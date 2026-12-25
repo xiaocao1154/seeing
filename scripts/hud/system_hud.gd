@@ -47,6 +47,7 @@ var _char_index: int = 0
 var _pause_ticks: int = 0
 var _goal_tween: Tween
 var _action_tween: Tween
+var _touch_message := false
 var _note_tween: Tween
 var _page: Panel
 var _notes_title: Label
@@ -196,6 +197,8 @@ func _build_action() -> void:
 
 const ACTION_TEXT: Dictionary = {
 	&"walk": "走",
+	&"sprint": "跑起来了",
+	&"brake": "停稳了",
 	&"trail": "沿墙",
 	&"sweep": "扫探",
 	&"tap": "敲",
@@ -204,21 +207,26 @@ const ACTION_TEXT: Dictionary = {
 }
 
 func _on_action_changed(state: StringName) -> void:
-	if _action == null or street_mode:
+	if _action == null or _touch_message:
+		return
+	if street_mode and state not in [&"sprint", &"brake"]:
 		return
 	var text: String = String(ACTION_TEXT.get(state, ""))
 	if text.is_empty():
 		return
-	_show_action_text(text)
+	_show_action_text(text, false)
 
-func _show_action_text(text: String) -> void:
+func _show_action_text(text: String, tactile := true) -> void:
+	# 跑停是次要反馈，不能把刚摸到的拉绳、障碍和求助提示挤掉。
+	_touch_message = tactile
 	_action.text = TlaInput.prompt(text)
 	if _action_tween != null and _action_tween.is_valid():
 		_action_tween.kill()
 	_action_tween = create_tween()
 	_action_tween.tween_property(_action, "modulate:a", 1.0, 0.10 if TlaProgress.menu_motion else 0.0)
-	_action_tween.tween_interval(0.9)
+	_action_tween.tween_interval(clampf(_action.text.length() * 0.115, 0.9, 3.6) if tactile else 0.7)
 	_action_tween.tween_property(_action, "modulate:a", 0.0, 0.5 if TlaProgress.menu_motion else 0.0)
+	_action_tween.tween_callback(func() -> void: _touch_message = false)
 
 # 解锁记录时的极淡闪行，右上角。不打断操作。
 func _build_toast() -> void:
@@ -306,7 +314,7 @@ func _build_playtest_hint() -> void:
 	hint.modulate = UI.PAPER
 	_outline(hint)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.text = "左右键 敲击  ·  C 摸探"
+	hint.text = "J / K 敲击    X 扫探    I 本关操作"
 	add_child(hint)
 	_hint = hint
 	# 淡出后清除节点引用，让视口缩放无需判断已释放的组件。

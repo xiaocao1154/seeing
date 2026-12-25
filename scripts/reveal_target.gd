@@ -51,10 +51,19 @@ func setup(p_edge: MeshInstance3D, p_solid: MeshInstance3D, p_material_id: Strin
 	if mat != null:
 		peak_brightness_value = mat.edge_brightness
 	_dim = TlaConfig.visual.wire_hidden
-	_lit = TlaConfig.visual.wire_lit
+	_lit = _material_light()
 	_hold = TlaConfig.visual.reveal_hold
 	_fade = TlaConfig.visual.ripple_fade_time
 	_apply(0.0)
+
+# 仅在有感知强度时上色。明暗、范围和消退时长仍由原系统决定。
+func _material_light() -> Color:
+	match material_id:
+		&"metal": return Color("#ffecc4")
+		&"wood": return Color("#edb473")
+		&"water": return Color("#c5dad8")
+		&"carpet": return Color("#d7a48a")
+		_: return TlaConfig.visual.wire_lit
 
 func trigger(intensity: float = 1.0) -> void:
 	# 只有"实显影"才算数：重敲穿薄壁只给 0.38 的轮廓，
@@ -69,7 +78,7 @@ func trigger(intensity: float = 1.0) -> void:
 func use_street_palette(short_trace: bool = false) -> void:
 	_legacy = false
 	_dim = Color.BLACK
-	_lit = Color(0.84, 0.84, 0.84)
+	_lit = _material_light()
 	_hold = 0.10 if short_trace else (0.42 if TlaProgress.realism else 0.66)
 	_fade = 0.28 if short_trace else (0.64 if TlaProgress.realism else 0.95)
 	if solid_mesh != null and solid_mesh.material_override is ShaderMaterial:
